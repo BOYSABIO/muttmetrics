@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import {
   attachReceipt,
   errorMessage,
@@ -24,7 +24,7 @@ import {
   daysLate,
   euroCents,
   groupEntries,
-  listDate,
+  receiptTag,
   type EntryGroup,
 } from './booksModel'
 import { CashCountForm, MoneySettingsForm } from './CashBox'
@@ -62,6 +62,9 @@ const KINDS: { value: MoneyKind; label: string }[] = [
   { value: 'cash', label: 'Cash box' },
 ]
 
+/** In the same list: expenses whose paper still has to be found. */
+const TO_FOLLOW = 'to_follow'
+
 /** "All" lists this many groups at a time; "Show more" adds as many again. */
 const PAGE = 100
 
@@ -98,7 +101,6 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [view, setView] = useState<View>({ name: 'list' })
   const [open, setOpen] = useState<EntryGroup | null>(null)
-  const [searching, setSearching] = useState(false)
   const [message, setMessage] = useState('')
   // What was just saved: a small card over the page (MoneySaved.tsx).
   const [done, setDone] = useState<MoneyDone | null>(null)
@@ -266,6 +268,7 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
   }
 
   const thisYear = Number(setup.today.slice(0, 4))
+  const countAge = sinceCount(setup)
   const groups = data ? groupEntries(data.entries) : []
   const filtered =
     filters.kind !== null || filters.categoryId !== null || filters.q !== '' || filters.toFollow
@@ -279,14 +282,16 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
       <select
         id="books_kind"
         className="books-kind-select"
-        value={filters.kind ?? ''}
-        onChange={(e) =>
+        value={filters.toFollow ? TO_FOLLOW : (filters.kind ?? '')}
+        onChange={(e) => {
+          const picked = e.target.value
           setFilters({
-            ...filters,
-            kind: e.target.value === '' ? null : (e.target.value as MoneyKind),
-            toFollow: false,
+            q: filters.q,
+            kind: picked === '' || picked === TO_FOLLOW ? null : (picked as MoneyKind),
+            categoryId: null,
+            toFollow: picked === TO_FOLLOW,
           })
-        }
+        }}
       >
         <option value="">Everything</option>
         {KINDS.map((k) => (
@@ -294,6 +299,7 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
             {k.label}
           </option>
         ))}
+        <option value={TO_FOLLOW}>Receipt to follow</option>
       </select>
     </>
   )
@@ -302,7 +308,6 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
     : /^(This|Last) /.test(period.title)
       ? `Nothing logged ${period.title.toLowerCase()}`
       : `Nothing logged in ${period.range}`
-  const showFilters = wide || searching
   // While a panel is open, the page behind it can't be tabbed into or read out.
   const behind = panel !== null || open !== null
 
@@ -318,8 +323,8 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
           allLabel={`Since ${formatShortDate(setup.starts_on)}`}
         />
 
-        {/* The period in one line (#269): the same figures Home shows, without
-            VAT. Each entry's VAT is in the entry; the period's is on the note. */}
+        {/* What came in and went out in this period, then where things stand:
+            the cash in the box and the VAT that isn't his to spend. */}
         <dl className="books-strip" aria-label={`${period.title} at a glance`}>
           <div className="books-fig books-fig-in">
             <dt>Revenue</dt>
@@ -339,102 +344,57 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
                 : '…'}
             </dd>
           </div>
-          <div className="books-fig books-fig-cash">
+          <div className="books-fig books-fig-state books-fig-cash">
             <dt>Cash box</dt>
-            <dd>
-              {totals ? euroCents(Number(totals.cash_box)) : '…'}
-              <button
-                type="button"
-                className="linkish books-fig-action"
-                title={
-                  setup.last_count
-                    ? `Counted ${dayLabel(setup.last_count.counted_on, thisYear)}`
-                    : undefined
-                }
-                onClick={() => show({ name: 'count' })}
-              >
-                Count
-              </button>
-            </dd>
+            <dd>{totals ? euroCents(Number(totals.cash_box)) : '…'}</dd>
+            <dd className={`books-fig-sub${countAge.due ? ' is-due' : ''}`}>{countAge.text}</dd>
+          </div>
+          <div className="books-fig books-fig-state">
+            <dt>{vat < 0 ? 'VAT back' : 'VAT to pay'}</dt>
+            <dd>{totals ? euroCents(Math.abs(vat)) : '…'}</dd>
+            <dd className="books-fig-sub">not in the totals</dd>
           </div>
         </dl>
-        <p className="books-strip-note">
-          Totals without VAT, entries as paid
-          {totals
-            ? ` · ${vat < 0 ? 'VAT back' : 'VAT to pay'} ${euroCents(Math.abs(vat))} · ${totals.grooms} groom${totals.grooms === 1 ? '' : 's'}`
-            : ''}
-          {setup.last_count
-            ? ` · cash counted ${dayLabel(setup.last_count.counted_on, thisYear)}`
-            : ''}
-        </p>
-
-        {/* What to show: one quiet row. On a phone, search opens under it. */}
-        {!wide && (
-          <div className="books-toolbar">
-            {kindSelect}
-            <button
-              type="button"
-              className="linkish books-search-toggle"
-              aria-expanded={searching}
-              onClick={() => {
-                if (searching) setFilters(NO_FILTERS)
-                setSearching(!searching)
-              }}
-            >
-              {searching ? 'Close search' : 'Search'}
-            </button>
-          </div>
-        )}
-
-        {showFilters && (
-          <div className="books-filters" role="search">
-            <label className="visually-hidden" htmlFor="books_q">
-              Search shop, what for, or receipt number
-            </label>
-            <input
-              id="books_q"
-              type="search"
-              placeholder="Search shop, what for, or B-2026-…"
-              value={filters.q}
-              onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-            />
-            {/* Right of the search, before the categories (computer). */}
-            {wide && kindSelect}
-            <label className="visually-hidden" htmlFor="books_category">
-              Filter by category
-            </label>
-            <select
-              id="books_category"
-              value={filters.categoryId ?? ''}
-              onChange={(e) =>
-                setFilters({
-                  ...filters,
-                  categoryId: e.target.value === '' ? null : Number(e.target.value),
-                })
-              }
-            >
-              <option value="">All categories</option>
-              {setup.categories.map((c) => (
-                <option key={c.category_id} value={c.category_id}>
-                  {c.name_en}
-                </option>
-              ))}
-            </select>
-            <label className={`chip ${filters.toFollow ? 'chip-on' : ''}`}>
-              <input
-                type="checkbox"
-                checked={filters.toFollow}
-                onChange={(e) => setFilters({ ...filters, toFollow: e.target.checked })}
-              />
-              Receipt to follow
-            </label>
-            {filtered && (
-              <button type="button" className="linkish" onClick={() => setFilters(NO_FILTERS)}>
-                Clear
-              </button>
-            )}
-          </div>
-        )}
+        {/* One row: search, wide, and what to show beside it. Categories only
+            exist for expenses, so they appear with them. */}
+        <div className="books-filters" role="search">
+          <label className="visually-hidden" htmlFor="books_q">
+            Search shop, what for, or receipt number
+          </label>
+          <input
+            id="books_q"
+            type="search"
+            placeholder={wide ? 'Search shop, what for, or B-2026-…' : 'Search'}
+            value={filters.q}
+            onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+          />
+          {kindSelect}
+          {filters.kind === 'expense' && (
+            <>
+              <label className="visually-hidden" htmlFor="books_category">
+                Filter by category
+              </label>
+              <select
+                id="books_category"
+                className="books-category-select"
+                value={filters.categoryId ?? ''}
+                onChange={(e) =>
+                  setFilters({
+                    ...filters,
+                    categoryId: e.target.value === '' ? null : Number(e.target.value),
+                  })
+                }
+              >
+                <option value="">Category</option>
+                {setup.categories.map((c) => (
+                  <option key={c.category_id} value={c.category_id}>
+                    {c.name_en}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+        </div>
 
         {status === 'loading' && data === null ? (
           <ListSkeleton rows={4} label="Loading money…" />
@@ -456,7 +416,6 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
           <div className="books-table">
             {wide && (
               <div className="books-table-head" aria-hidden>
-                <span>Date</span>
                 <span>Shop / what for</span>
                 <span>Category</span>
                 <span>Receipt</span>
@@ -464,10 +423,23 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
               </div>
             )}
             <ul className="books-list">
-              {groups.map((g) => (
-                <li key={g.key}>
-                  <EntryRow group={g} wide={wide} selected={open?.key === g.key} onOpen={() => setOpen(g)} />
-                </li>
+              {groups.map((g, i) => (
+                <Fragment key={g.key}>
+                  {/* The day, once, over its entries: the amounts get the width. */}
+                  {(i === 0 || groups[i - 1].happenedOn !== g.happenedOn) && (
+                    <li className="books-day">
+                      {g.happenedOn === setup.today ? 'Today' : dayLabel(g.happenedOn, thisYear)}
+                    </li>
+                  )}
+                  <li>
+                    <EntryRow
+                      group={g}
+                      wide={wide}
+                      selected={open?.key === g.key}
+                      onOpen={() => setOpen(g)}
+                    />
+                  </li>
+                </Fragment>
               ))}
             </ul>
             {data?.has_more && (
@@ -554,6 +526,21 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
   )
 }
 
+/** A count older than this is worth doing again. */
+const COUNT_DUE_DAYS = 7
+
+/** "counted today", "counted 3 days ago"; due once it's been over a week. */
+function sinceCount(setup: MoneySetup): { text: string; due: boolean } {
+  if (setup.last_count === null) return { text: 'not counted yet', due: true }
+  const day = (iso: string): number => new Date(`${iso}T00:00:00`).getTime()
+  const days = Math.max(0, Math.round((day(setup.today) - day(setup.last_count.counted_on)) / 86_400_000))
+  if (days > COUNT_DUE_DAYS) return { text: `not counted for ${days} days`, due: true }
+  return {
+    text: days === 0 ? 'counted today' : days === 1 ? 'counted yesterday' : `counted ${days} days ago`,
+    due: false,
+  }
+}
+
 /** One saved group. A card on a phone; a table row on a computer. */
 function EntryRow({
   group: g,
@@ -569,7 +556,7 @@ function EntryRow({
   const late = daysLate(g)
   const missing = g.missingReceipt ? (
     <span className={`books-tag ${g.missingReceipt === 'later' ? 'books-tag-warn' : 'books-tag-quiet'}`}>
-      {NO_RECEIPT_LABEL[g.missingReceipt]}
+      {receiptTag(g.missingReceipt)}
     </span>
   ) : null
   const showTags = (!wide && missing !== null) || g.corrected || late > 6
@@ -580,10 +567,6 @@ function EntryRow({
       className={`books-row books-row-${g.kind}${g.corrected ? ' is-corrected' : ''}${selected ? ' is-selected' : ''}`}
       onClick={onOpen}
     >
-      <span className="books-row-date">
-        <span>{listDate(g.happenedOn).weekday}</span>
-        <b>{listDate(g.happenedOn).day}</b>
-      </span>
       <span className="books-row-main">
         <span className="books-row-title">{g.title}</span>
         {detail !== '' && <span className="books-row-detail">{detail}</span>}
@@ -921,7 +904,10 @@ function EntrySheet({
         ) : (
           <div className="books-sheet-actions">
             {live && isExpense && files.length === 0 && (
-              <label className={`books-attach${busy ? ' btn-busy' : ''}`}>
+              // The thing to do while a receipt is awaited; just possible otherwise.
+              <label
+                className={`books-attach${group.missingReceipt === 'later' ? '' : ' books-attach-quiet'}${busy ? ' btn-busy' : ''}`}
+              >
                 <input
                   type="file"
                   accept="image/*,application/pdf,.pdf,.xml,text/xml,application/xml"
@@ -1025,13 +1011,11 @@ function OwnerMoneyForm({
         <h2 id="owner-title" className="books-form-title">
           Owner money
         </h2>
-        <p className="books-form-sub">
-          Your own money in or out of the business: not income, not a cost.
-        </p>
       </header>
       <Segmented
         name="owner_dir"
         label="Which way"
+        hideLabel
         options={[
           { value: 'in', label: 'Put money in' },
           { value: 'out', label: 'Took money out' },
@@ -1051,40 +1035,44 @@ function OwnerMoneyForm({
         disabled={busy}
         autoFocus
       />
-      {setup.bank_enabled && (
-        <Segmented
-          name="owner_account"
-          label={direction === 'in' ? 'Into' : 'Out of'}
-          options={(['cash', 'bank'] as const).map((a) => ({ value: a, label: PAID_WITH_LABEL[a] }))}
-          value={account}
-          onChange={setAccount}
+      <div className="rows">
+        {setup.bank_enabled && (
+          <Segmented
+            name="owner_account"
+            label={direction === 'in' ? 'Into' : 'Out of'}
+            options={(['cash', 'bank'] as const).map((a) => ({ value: a, label: PAID_WITH_LABEL[a] }))}
+            value={account}
+            onChange={setAccount}
+            disabled={busy}
+          />
+        )}
+        <DateLine
+          id="owner_date"
+          label="Date"
+          value={happenedOn}
+          onChange={setHappenedOn}
+          min={setup.starts_on}
+          max={setup.today}
+          today={setup.today}
           disabled={busy}
         />
-      )}
-      <DateLine
-        id="owner_date"
-        label="Date"
-        value={happenedOn}
-        onChange={setHappenedOn}
-        min={setup.starts_on}
-        max={setup.today}
-        today={setup.today}
-        disabled={busy}
-      />
-      <div className="field">
-        <label htmlFor="owner_note">Note (optional)</label>
-        <input
-          id="owner_note"
-          type="text"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={direction === 'in' ? 'e.g. to cover change' : 'e.g. for the week'}
-          disabled={busy}
-        />
+        <div className="field">
+          <label htmlFor="owner_note">Note</label>
+          <input
+            id="owner_note"
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={direction === 'in' ? 'e.g. to cover change' : 'e.g. for the week'}
+            disabled={busy}
+          />
+        </div>
       </div>
-      <p className="field-note">
-        Paid a bill from your own pocket? Add it as an expense, paid with <em>My own money</em>.
-      </p>
+      {direction === 'in' && (
+        <p className="field-note">
+          Paid a bill from your own pocket? Add it as an expense, paid with <em>My own money</em>.
+        </p>
+      )}
       {problem !== '' && (
         <p className="books-problem" role="alert">
           {problem}

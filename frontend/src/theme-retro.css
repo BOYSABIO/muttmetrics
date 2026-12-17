@@ -53,6 +53,7 @@
   --sun-soft: #f9e3b0;
   --clay: #cf5f38; /* terracotta: over capacity, warnings */
   --clay-soft: #f6d3c2;
+  --sky: #3d78b3; /* blue: the owner's own money */
   --danger: #b3361f;
   --warn: #b84b1c;
 
@@ -118,7 +119,6 @@ body {
 /* ------------------------------------------------------------------ */
 
 h1,
-.brand-home,
 .app-header h1,
 .profile-hero-text h2,
 .this-week-empty-title,
@@ -131,53 +131,41 @@ section.panel h2 {
   letter-spacing: -0.01em;
 }
 
+/* The brand is a small label over the page, in the labels' typeface: the
+   page's title is the only heading on a screen. */
 .brand-home {
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-/* With a business name, the dot moves to the small product line. */
-.brand-home:has(.brand-stack)::after {
-  display: none;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .brand-name {
-  font-size: 1.6rem;
-  font-weight: 800;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 .brand-sub {
-  font-family: var(--mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.16em;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
   color: var(--ink-muted);
 }
 
 .brand-sub::before {
+  content: '· ';
+}
+
+.brand-home::before {
   content: '';
   display: inline-block;
   width: 0.45rem;
   height: 0.45rem;
-  margin-right: 0.35rem;
+  margin-right: 0.45rem;
   border-radius: 50%;
   background: var(--sun);
   border: 1.5px solid var(--outline);
-  vertical-align: 0;
-  color: var(--on-sun);
-}
-
-.brand-home::after {
-  content: '';
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-left: 0.3rem;
-  border-radius: 50%;
-  background: var(--sun);
-  border: 2px solid var(--outline);
-  vertical-align: 0.15em;
-  color: var(--on-sun);
 }
 
 .app-header h1,
@@ -234,7 +222,7 @@ section.panel h2 {
 
 .home-link[aria-current='page'] {
   background: var(--sun);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 2px var(--on-sun);
   border-radius: 999px;
   color: var(--on-sun);
 }
@@ -306,7 +294,7 @@ section.panel h2 {
 
 .period-mode::before {
   background: var(--sun);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--on-sun);
   transition: transform 0.3s var(--ease-spring);
   color: var(--on-sun);
 }
@@ -325,6 +313,11 @@ section.panel h2 {
   text-decoration-color: var(--sun);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+
+/* The chosen mode sits on mustard, so its text stays dark in both themes. */
+.period-mode-btn.period-mode-btn-active:not(:disabled) {
+  color: var(--on-sun);
 }
 
 .week-nav-today {
@@ -359,7 +352,7 @@ section.panel h2 {
 }
 
 .dir-card-action {
-  color: var(--accent);
+  color: var(--accent-ink);
   font-family: var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -469,7 +462,7 @@ button.ghost:hover:not(:disabled) {
 }
 
 button.linkish {
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: underline;
   text-decoration-color: var(--sun);
   text-decoration-thickness: 2px;
@@ -652,7 +645,7 @@ input[type='checkbox']:focus-visible {
 }
 
 .client-row .linkish:hover:not(:disabled) {
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: underline;
   text-decoration-color: var(--sun);
 }
@@ -669,6 +662,13 @@ input[type='checkbox']:focus-visible {
 
 .client-last {
   font-size: 0.78rem;
+}
+
+/* Both ends of the line fit a phone. */
+@media (max-width: 479px) {
+  .client-list-head {
+    letter-spacing: 0.03em;
+  }
 }
 
 /* ------------------------------------------------------------------ */

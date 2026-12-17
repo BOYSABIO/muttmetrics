@@ -525,7 +525,7 @@ export function PetProfileView({
                 </div>
                 <ChoiceChips
                   id="dir_coat_thickness"
-                  label="Coat thickness (optional)"
+                  label="Coat thickness"
                   columns={3}
                   options={COAT_THICKNESS}
                   value={form.coatThickness}
@@ -641,7 +641,7 @@ export function PetProfileView({
                 />
                 <BreedPicker
                   id="dir_breed_secondary"
-                  label="Crossed with (optional)"
+                  label="Crossed with"
                   breeds={breeds.filter((b) => b.species === form.species)}
                   value={form.breedSecondaryId}
                   onChange={(v) => set('breedSecondaryId', v)}

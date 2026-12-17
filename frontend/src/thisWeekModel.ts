@@ -164,7 +164,10 @@ export function coatLabel(score: number | null, shaved: boolean): string {
 
 /** For sentences: "matted coats", "shave-downs". */
 function coatPhrase(score: number | null, shaved: boolean): string {
-  return shaved ? 'shave-downs' : `${conditionWord(score).toLowerCase()} coats`
+  if (shaved) return 'shave-downs'
+  const word = conditionWord(score)
+  // "OK" stays in capitals mid-sentence.
+  return `${word === word.toUpperCase() ? word : word.toLowerCase()} coats`
 }
 
 function capitalise(s: string): string {
@@ -369,15 +372,16 @@ export function rentLine(rent: RentMonth): RentLine {
   }
 }
 
-/** All time: "Rent since October: €2,600 · €1,040 left after rent". */
-export function afterRentLine(allTime: AllTimeOut): string | null {
+
+/** All time: what's left of revenue after the rent paid since it started (#229). */
+export type AfterRent = { since: string; paid: number; after: number }
+
+export function afterRent(allTime: AllTimeOut): AfterRent | null {
   // Without VAT when the API sent it (#269), like the rest of Home.
   const after = allTime.after_rent_net ?? allTime.after_rent
   if (allTime.rent_since == null || allTime.rent_paid == null || after == null) {
     return null
   }
-  const since = parseISODate(allTime.rent_since).toLocaleDateString(undefined, { month: 'long' })
-  const left =
-    after >= 0 ? `${formatMoney(after)} left after rent` : `${formatMoney(-after)} still to cover`
-  return `Rent since ${since}: ${formatMoney(allTime.rent_paid)} · ${left}`
+  const since = parseISODate(allTime.rent_since).toLocaleDateString(undefined, { month: 'short' })
+  return { since, paid: allTime.rent_paid, after }
 }

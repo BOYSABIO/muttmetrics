@@ -5,6 +5,15 @@
 :root {
   --xmas-red: #c0392b;
   --xmas-blue: #3f7fbf;
+  /* Snow is white in both themes: never a paper or field token, which turn
+     dark with the page. Only its edge changes: white on cream needs one. */
+  --snow: #fff;
+  --snow-bank: #fffaf0;
+  --snow-edge: rgba(35, 29, 22, 0.16);
+}
+
+:root[data-theme='dark'] {
+  --snow-edge: transparent;
 }
 
 /* ------------------------------------------------------------------ */
@@ -31,8 +40,12 @@ html[data-festive='on'] .pixel-dog-guard {
 /* A string of lights under the header                                  */
 /* ------------------------------------------------------------------ */
 
-html[data-festive='on'] .app-header-home {
+html[data-festive='on'] .app-header-home,
+html[data-festive='on'] .home-shell .app-header-home {
   position: relative;
+  /* The lights need their wire, also on a phone where the header has no rule. */
+  padding-bottom: 0.5rem;
+  border-bottom: var(--edge);
 }
 
 html[data-festive='on'] .home-shell .app-header-home {
@@ -56,15 +69,15 @@ html[data-festive='on'] .app-header-home::after {
 
 html[data-festive='on'] .app-header-home::before {
   background-image:
-    radial-gradient(circle at 12px 8px, var(--xmas-red) 0 3.2px, var(--ink) 3.4px 4.8px, transparent 5px),
-    radial-gradient(circle at 60px 8px, var(--accent) 0 3.2px, var(--ink) 3.4px 4.8px, transparent 5px);
+    radial-gradient(circle at 12px 8px, var(--xmas-red) 0 3.2px, var(--shadow-ink) 3.4px 4.8px, transparent 5px),
+    radial-gradient(circle at 60px 8px, var(--accent) 0 3.2px, var(--shadow-ink) 3.4px 4.8px, transparent 5px);
   animation: xmas-glow 2.4s ease-in-out infinite;
 }
 
 html[data-festive='on'] .app-header-home::after {
   background-image:
-    radial-gradient(circle at 36px 8px, var(--sun) 0 3.2px, var(--ink) 3.4px 4.8px, transparent 5px),
-    radial-gradient(circle at 84px 8px, var(--xmas-blue) 0 3.2px, var(--ink) 3.4px 4.8px, transparent 5px);
+    radial-gradient(circle at 36px 8px, var(--sun) 0 3.2px, var(--shadow-ink) 3.4px 4.8px, transparent 5px),
+    radial-gradient(circle at 84px 8px, var(--xmas-blue) 0 3.2px, var(--shadow-ink) 3.4px 4.8px, transparent 5px);
   animation: xmas-glow 2.4s ease-in-out -1.2s infinite;
 }
 
@@ -93,8 +106,8 @@ html[data-festive='on'] .saved-week::before {
   pointer-events: none;
   /* Two rows of bumps with different spacing, so the edge doesn't look stamped. */
   background:
-    radial-gradient(circle at 50% 0, var(--surface) 0 9px, transparent 9.5px) 3px 0 / 26px 13px repeat-x,
-    radial-gradient(circle at 50% 0, var(--surface) 0 6px, transparent 6.5px) 12px 0 / 17px 13px repeat-x;
+    radial-gradient(circle at 50% 0, var(--snow-bank) 0 9px, transparent 9.5px) 3px 0 / 26px 13px repeat-x,
+    radial-gradient(circle at 50% 0, var(--snow-bank) 0 6px, transparent 6.5px) 12px 0 / 17px 13px repeat-x;
 }
 
 /* ------------------------------------------------------------------ */
@@ -112,8 +125,8 @@ html[data-festive='on'] .saved-week::before {
 .snowfall i {
   position: absolute;
   top: -8px;
-  background: var(--field);
-  box-shadow: 0 0 0 1px rgba(35, 29, 22, 0.16);
+  background: var(--snow);
+  box-shadow: 0 0 0 1px var(--snow-edge);
   animation: xmas-fall var(--fall, 12s) linear var(--delay, 0s) infinite;
 }
 
@@ -134,8 +147,7 @@ html[data-festive='on'] .saved-week::before {
 /* ------------------------------------------------------------------ */
 
 /* The dot after the name becomes a red bauble. */
-html[data-festive='on'] .brand-home::after,
-html[data-festive='on'] .brand-sub::before {
+html[data-festive='on'] .brand-home::before {
   background: var(--xmas-red);
 }
 
@@ -145,8 +157,8 @@ html[data-festive='on'] .saved-piece-clay {
 }
 
 html[data-festive='on'] .saved-piece-ink {
-  background: var(--field);
-  box-shadow: 0 0 0 1px rgba(35, 29, 22, 0.25);
+  background: var(--snow);
+  box-shadow: 0 0 0 1px var(--snow-edge);
 }
 
 /* The switch itself, next to Sound. */
