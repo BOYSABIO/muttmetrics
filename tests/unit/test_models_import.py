@@ -9,8 +9,15 @@ def test_all_models_exported() -> None:
     """Public model exports stay in sync with the tables."""
     assert set(models.__all__) == {
         "AddOn",
+        "BooksSetting",
         "Breed",
+        "CashCount",
+        "Document",
+        "DocumentFile",
+        "EntryDocument",
         "FixedCost",
+        "LedgerCategory",
+        "LedgerEntry",
         "Owner",
         "Pet",
         "PetChange",
@@ -26,8 +33,15 @@ def test_metadata_registers_all_tables() -> None:
     table_names = set(Base.metadata.tables.keys())
     assert table_names == {
         "add_on",
+        "books_setting",
         "breed",
+        "cash_count",
+        "document",
+        "document_file",
+        "entry_document",
         "fixed_cost",
+        "ledger_category",
+        "ledger_entry",
         "owner",
         "pet",
         "pet_change",

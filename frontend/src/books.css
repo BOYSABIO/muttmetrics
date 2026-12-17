@@ -1,0 +1,1260 @@
+/* ------------------------------------------------------------------ */
+/* Money tab (0.12.0, #268): Books.tsx + ExpenseForm.tsx.              */
+/* Phone: one calm column, forms replace the list. Computer (>= 900px): */
+/* a side column (month, totals, filters) beside a table, with forms and */
+/* details in a panel on the right. Paper and ink; pine for money in.    */
+/* ------------------------------------------------------------------ */
+
+.books {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.books-muted {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.books-pre {
+  white-space: pre-line;
+}
+
+/* The period at a glance -------------------------------------------- */
+
+.books-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+/* The period in one line (#269): four figures in one quiet card, 2 x 2 on a
+   phone. Records are the page; these only frame them. */
+.books-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.books-fig {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  padding: 0.6rem 0.85rem;
+}
+
+/* Hairlines between the figures, whatever the columns. */
+.books-fig:nth-child(even) {
+  border-left: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+}
+
+.books-fig:nth-child(n + 3) {
+  border-top: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+}
+
+.books-fig dt {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.books-fig dd {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.books-fig-in dd {
+  color: var(--accent);
+}
+
+.books-fig-profit.is-loss dd {
+  color: var(--clay);
+}
+
+.books-fig dd button.books-fig-action {
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.books-strip-note {
+  margin: -0.2rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.books-search-toggle {
+  align-self: center;
+}
+
+/* Phone: what to show, and Search, in one quiet row over the list. */
+.books-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.books-kind-select {
+  flex: 0 1 auto;
+  min-width: 11rem;
+  font-weight: 600;
+}
+
+.books-settings-line button.linkish {
+  align-self: baseline;
+  font-size: inherit;
+}
+
+.books-settings-line {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.books-explain-ok {
+  border-color: var(--accent);
+}
+
+.books-more {
+  align-self: center;
+  margin: 0.75rem auto 0;
+  display: block;
+  min-height: 2.75rem;
+  padding: 0 1.2rem;
+}
+
+.books-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.books-filters input[type='search'] {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.books-filters select {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+/* The list ---------------------------------------------------------------- */
+
+/* An own-money payment's second half, on a line of its own under the expense. */
+.books-sub-label {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.books-sub-amount {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.books-sub-amount.is-corrected {
+  text-decoration: line-through;
+  color: var(--ink-faint);
+}
+
+.books-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.books-row {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--pop-sm);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.books-row:hover {
+  background: var(--field);
+}
+
+.books-row-date {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.books-row-date b {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.books-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.books-row-title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.books-row-detail {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.books-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+
+.books-row-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+}
+
+.books-row-amount {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.books-row-number {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+/* Our filing number, written on the paper: easy to read out and copy. */
+.books-number {
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.books-in {
+  color: var(--accent);
+}
+
+.books-out {
+  color: var(--ink);
+}
+
+/* Corrected and correction rows read as history, not as money now. */
+.books-row.is-corrected .books-row-title,
+.books-row.is-corrected .books-row-amount {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--ink-faint);
+}
+
+.books-row-correction {
+  border-style: dashed;
+  box-shadow: none;
+  background: transparent;
+}
+
+.books-row-correction .books-row-amount {
+  color: var(--ink-muted);
+}
+
+.books-tag {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.72rem;
+  color: var(--ink);
+}
+
+.books-tag-warn {
+  border-color: var(--clay);
+  background: var(--clay-soft);
+}
+
+.books-tag-quiet {
+  border-color: var(--line);
+  color: var(--ink-muted);
+}
+
+.books-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+
+.books-empty-title {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+}
+
+/* The form ---------------------------------------------------------------- */
+
+.books-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.1rem 1.1rem 0;
+  border: var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--pop);
+}
+
+.books-form-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.3rem;
+}
+
+.books-form-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.books-form-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+/* A second amount that isn't the point of the form (starting cash). */
+.books-amount-small .books-amount-input span {
+  font-size: 1.15rem;
+}
+
+.books-amount-small .books-amount-input input[type] {
+  padding: 0.35rem 0;
+  font-size: 1.3rem;
+}
+
+/* The count against what the books expect: one box that answers. */
+.books-compare {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.15rem 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.books-compare-label {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.books-compare-value {
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.books-compare-result {
+  grid-column: 1 / -1;
+  font-weight: 650;
+}
+
+.books-compare.is-match {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.books-compare.is-off {
+  border-color: var(--clay);
+  background: var(--clay-soft);
+}
+
+/* A group of related fields, with quiet space between groups. */
+.books-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.books-block + .books-block {
+  padding-top: 1rem;
+  border-top: 1px dashed var(--line);
+}
+
+.books-receipt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+/* The shared link button aligns to the top; in these rows it sits centred. */
+.books-receipt-row button.linkish,
+.books-sheet-foot button.linkish {
+  align-self: center;
+}
+
+.books-receipt-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 1rem 0.55rem 0.6rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.books-receipt-add:focus-within {
+  box-shadow: var(--ring);
+}
+
+.books-receipt-add-icon {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--sun);
+  font-weight: 800;
+  color: var(--on-sun);
+}
+
+.books-receipt-on-file {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+
+.books-receipt-on-file p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.books-receipt-thumb {
+  width: 2.6rem;
+  height: 3.2rem;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--field);
+}
+
+.books-receipt-doc {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 3.2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--field);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.books-no-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.books-no-receipt legend {
+  margin-bottom: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.books-explain {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.books-explain-warn {
+  border-color: var(--clay);
+  background: var(--clay-soft);
+}
+
+/* The amount: the first thing the eye lands on. */
+.books-amount-input {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.85rem;
+  border: var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+}
+
+.books-amount-input:focus-within {
+  box-shadow: var(--ring);
+}
+
+.books-amount-input span {
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+/* [type] so this beats the theme's input[type='number'] box, which loads later. */
+.books-amount-input input[type] {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0.5rem 0;
+  font-family: var(--display);
+  font-size: 1.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.books-amount-input input[type]:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* No spinner arrows: nobody clicks a price up a cent at a time. */
+.books-amount-input input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.books-amount-input input::-webkit-inner-spin-button,
+.books-amount-input input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.books-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.books-lines .field-label {
+  margin: 0;
+}
+
+.books-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.books-vat-line,
+.books-date-line {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.books-date-line .field-label {
+  margin-right: 0.35rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.books-vat-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.books-printed-vat {
+  width: 100%;
+}
+
+/* Paid with: one control, two or three halves. */
+.books-segmented {
+  display: flex;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.books-segmented label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--ink-muted);
+  cursor: pointer;
+  text-align: center;
+}
+
+.books-segmented label + label {
+  border-left: 1.5px solid var(--line-strong);
+}
+
+.books-segmented label.is-on {
+  background: var(--sun);
+  color: var(--on-sun);
+}
+
+.books-segmented label:focus-within {
+  box-shadow: inset var(--ring);
+}
+
+.books-segmented label.is-disabled {
+  color: var(--ink-faint);
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    rgba(35, 29, 22, 0.05) 6px 8px
+  );
+  cursor: not-allowed;
+}
+
+.books-segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.books-correcting {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0.85rem;
+  border: 1.5px solid var(--sun);
+  border-radius: var(--radius-sm);
+  background: var(--sun-soft);
+}
+
+.books-correcting-what {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.books-problem {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1.5px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--clay-soft);
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+/* Save stays in reach at the bottom of the screen while the form scrolls. */
+.books-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin: 0 -1.1rem;
+  padding: 0.75rem 1.1rem;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--surface);
+}
+
+.books-form-actions .primary {
+  flex: 1;
+  max-width: 18rem;
+}
+
+/* Details sheet --------------------------------------------------------------- */
+
+.books-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--scrim);
+}
+
+/* A form in a dialog: the dialog is the card, the form inside is plain.
+   Its Save row sticks to the dialog's bottom while the form scrolls. */
+.books-dialog .books-form {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.books-sheet.books-dialog {
+  padding-bottom: 0;
+}
+
+.books-dialog .books-form-actions {
+  bottom: 0;
+  margin: 0 -1rem;
+  padding: 0.85rem 1rem;
+}
+
+/* Phone: a sheet from the bottom, as wide as the screen. */
+@media (max-width: 767px) {
+  .books-sheet-backdrop {
+    padding: 2.5rem 0 0;
+  }
+
+  .books-sheet {
+    max-width: none;
+    max-height: calc(100dvh - 2.5rem);
+    border-bottom: none;
+    border-radius: var(--radius) var(--radius) 0 0;
+    box-shadow: none;
+  }
+
+  .books-dialog .books-form-actions {
+    padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.books-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  max-width: 34rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border: var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--pop-lg);
+  animation: books-sheet-in 0.22s var(--ease-out, ease-out) both;
+}
+
+@keyframes books-sheet-in {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .books-sheet-backdrop {
+    align-items: center;
+  }
+}
+
+.books-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.books-sheet-head h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.books-sheet-head p {
+  margin: 0.15rem 0 0;
+}
+
+.books-sheet-amount {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.books-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.books-facts > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.books-facts dt {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.books-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.books-sheet-receipts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.books-sheet-receipts a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.books-sheet-receipts img {
+  width: 5.5rem;
+  height: 7rem;
+  object-fit: cover;
+  border: var(--edge);
+  border-radius: 8px;
+  background: var(--field);
+}
+
+.books-sheet-receipts .books-receipt-doc {
+  width: 5.5rem;
+  height: 7rem;
+  border: var(--edge);
+}
+
+/* Main actions as equal buttons; Cancel entry and Close as quiet links below. */
+.books-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.books-sheet-main {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.books-sheet-main > button {
+  flex: 1;
+}
+
+.books-sheet-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.25rem;
+}
+
+/* A file input's label dressed as the primary button. */
+.books-attach {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.75rem;
+  border: var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--pop-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.books-attach:hover {
+  background: var(--accent-press);
+}
+
+.books-attach:focus-within {
+  box-shadow: var(--ring);
+}
+
+button.linkish.books-cancel-link {
+  color: var(--danger);
+}
+
+.books-cancel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Saved: a small card over the page (MoneySaved.tsx) ------------------------- */
+
+.money-done-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--scrim);
+  animation: money-done-fade 0.2s var(--ease-out, ease-out) both;
+}
+
+.money-done {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 22rem;
+  margin-top: 1.6rem;
+  padding: 2.3rem 1.25rem 1.1rem;
+  border: var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--pop-lg);
+  text-align: center;
+  animation: money-done-in 0.32s var(--ease-spring, ease-out) both;
+}
+
+/* The same stamp as a saved groom, smaller, sitting over the top edge. */
+.money-done-stamp {
+  position: absolute;
+  top: -1.6rem;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  margin-left: -1.6rem;
+  border: var(--edge);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 5px var(--surface);
+  animation: saved-stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.1s both;
+}
+
+.money-done-title {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.money-done-amount {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-done-detail {
+  margin: 0;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.money-done-number-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--line);
+}
+
+.money-done-hint {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.money-done-number {
+  margin: 0;
+  padding: 0.3rem 0.85rem;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--sun-soft);
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  animation: books-stamp 0.45s var(--ease-spring, ease-out) 0.2s both;
+}
+
+@keyframes books-stamp {
+  from {
+    transform: scale(1.25) rotate(-3deg);
+    opacity: 0;
+  }
+}
+
+.money-done-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.money-done-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  margin-top: 0.85rem;
+}
+
+.money-done-actions .primary {
+  min-width: 8rem;
+}
+
+@keyframes money-done-in {
+  from {
+    transform: translateY(0.75rem) scale(0.96);
+    opacity: 0;
+  }
+}
+
+@keyframes money-done-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Computer ------------------------------------------------------------------ */
+
+@media (min-width: 900px) {
+  .books {
+    max-width: none;
+  }
+
+  .books-page {
+    gap: 1.1rem;
+  }
+
+  .books-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .books-fig {
+    padding: 0.75rem 1.1rem;
+  }
+
+  .books-fig:nth-child(n + 2) {
+    border-left: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  }
+
+  .books-fig:nth-child(n + 3) {
+    border-top: none;
+  }
+
+  .books-fig dd {
+    font-size: 1.3rem;
+  }
+
+  .books-filters {
+    flex-wrap: nowrap;
+  }
+
+  .books-filters input[type='search'] {
+    flex: 1 1 auto;
+  }
+
+  .books-filters select {
+    flex: 0 0 15rem;
+  }
+
+  .books-filters .chip {
+    flex: none;
+  }
+
+  .books-sub-category {
+    grid-column: 3;
+    grid-row: 2;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+  }
+
+  .books-sub-amount {
+    grid-column: 5;
+  }
+
+  /* The month as one table. */
+  .books-table {
+    overflow: hidden;
+    border: var(--edge);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--pop);
+  }
+
+  .books-table-head,
+  .books-row {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 10rem 9rem 7rem;
+    gap: 1rem;
+  }
+
+  .books-table-head {
+    display: grid;
+    padding: 0.65rem 1.1rem;
+    border-bottom: 1.5px solid var(--line-strong);
+    background: var(--paper);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .books-num {
+    text-align: right;
+  }
+
+  .books-list {
+    gap: 0;
+  }
+
+  .books-list li + li .books-row {
+    border-top: 1px solid var(--line);
+  }
+
+  .books-row,
+  .books-row-correction {
+    align-items: center;
+    padding: 0.7rem 1.1rem;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .books-row:hover {
+    background: var(--paper);
+  }
+
+  .books-row.is-selected {
+    background: var(--sun-soft);
+  }
+
+  .books-row-correction .books-row-title {
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .books-row-date {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.35rem;
+  }
+
+  .books-row-category {
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .books-row-receipt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .books-row-number {
+    font-size: 0.78rem;
+    color: var(--ink);
+  }
+
+  /* Forms and an entry's details: a dialog the size of its content. */
+  .books-sheet {
+    max-width: 32rem;
+  }
+
+  .books-dialog-expense,
+  .books-dialog-visit {
+    max-width: 38rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .books-sheet,
+  .money-done,
+  .money-done-backdrop,
+  .money-done-stamp,
+  .money-done-number {
+    animation: none;
+  }
+}

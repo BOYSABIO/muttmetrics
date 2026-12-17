@@ -75,10 +75,10 @@ A **cell** is one group produced by that metric’s **GROUP BY** — **not** “
 
 | Number on the This week screen | Range |
 |---|---|
-| Grooms, hours, take-home, overall €/hour | The selected week or month, compared with the previous one |
+| Grooms, hours, revenue, overall €/hour | The selected week or month, compared with the previous one |
 | Day by day (week) / week by week (month) | The selected period |
 | €/hour by coat condition, the coat sentence | Last 90 days |
-| Overrun, P90 miss (shown only once visits carry estimates) | Last 90 days |
+| Overrun, P90 miss (shown only once visits carry estimates; folded under *Timing* since 0.12.0) | Last 90 days |
 | All time: the hero in **All** mode; in week and month only a one-line link to it (grooms so far, next milestone) | First completed visit → today |
 
 **Comparisons:** while a period is still running, the previous one is clipped to the same number of elapsed days (Tuesday is compared with last Monday–Tuesday, not a whole week). A change is shown only when the previous period has grooms; a rate's change only when both rates passed `MIN_N`.
@@ -208,7 +208,9 @@ We publish **two** named rates so pricing power and take-home are never confused
 
 **Executable:** `SELECT * FROM metric_rent(p_start, p_end)`. The API adds `rent` (one month) to `/metrics/period`: the range's month for a month view, otherwise the month the range has reached (today while it runs, its end once it's over). `all_time` gains `rent_since`, `rent_paid`, `after_rent`.
 
-**On the screen:** a bar under the take-home (week and month views, and on an empty week's card): *November rent: €840 of €2,000 · €1,160 to go*, then *covered on Nov 18 · €420 on top*. All time: *Rent since March: €X · €Y left after rent* (or *still to cover*). Nothing shows while no rent is set.
+**Without VAT on the screen (0.12.0, [#269](https://github.com/BOYSABIO/muttmetrics/issues/269)):** prices include VAT, and the VAT isn't the groomer's to spend, so Home compares the rent with revenue **without** it. The API sends both: `take_home` / `covered_on` as charged (the function above, unchanged), and `take_home_net` / `covered_on_net` with the VAT inside prices taken out (the rate in Money settings; the covered day is found on the running total without VAT). `all_time` adds `after_rent_net`. `/metrics/period` also sends `income_vat_rate`, and the screen shows revenue and € / hour divided by (1 + rate) — the same rule the books use. Counts, hours and every `MIN_N` decision are untouched.
+
+**On the screen:** a bar in the hero card (week and month views, and on an empty week's card): *November rent: €840 of €2,000 · €1,160 to go*, then *covered on Nov 18 · €420 on top*, without VAT. All time: *Rent since March: €X · €Y left after rent* (or *still to cover*). Nothing shows while no rent is set.
 
 **Setting it (on the box, as `muttmetrics`):** `.venv/bin/python ops/rent.py` shows what's set; `--set <amount> --from YYYY-MM` is a dry run, `--apply` saves. A change later adds a row from its month, so earlier months keep the rent they had. The amount is never committed (privacy: same as prices).
 

@@ -4,6 +4,9 @@ Normal causes: a crash between writing the file and inserting the row, or a
 .tmp file from an interrupted write. Files newer than --min-age-hours are
 never touched, so an upload in flight is safe.
 
+Receipts (``receipts/`` under the same root, #268) are never swept: they are
+the books' evidence, so an odd file there is for a person to look at.
+
     python ops/photo_sweep.py             # report only
     python ops/photo_sweep.py --apply     # delete the orphans
 """
@@ -20,6 +23,9 @@ from sqlalchemy import select
 from muttmetrics.db.session import session_scope
 from muttmetrics.media import storage
 from muttmetrics.models import Photo
+
+# Never swept (see the module docstring).
+RECEIPTS_PREFIX = "receipts/"
 
 
 def parse_args() -> argparse.Namespace:
@@ -45,7 +51,7 @@ def find_orphans(root: Path, known_keys: set[str], cutoff: float) -> list[Path]:
         if not path.is_file():
             continue
         key = path.relative_to(root).as_posix()
-        if key in known_keys:
+        if key in known_keys or key.startswith(RECEIPTS_PREFIX):
             continue
         if path.stat().st_mtime >= cutoff:
             continue  # too new - could be an upload in progress

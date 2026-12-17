@@ -17,7 +17,13 @@ down why here first.
 | **Destructive** (delete) | Its own `.danger-zone` box at the **end of the page**, button on the **left**; always asks to confirm | `Delete <thing>` |
 | **Start something new** (start visit) | Next to what it's for (the profile header), not in the bottom bar | `Start visit` |
 | **Small inline pair** (e.g. Add pet) | Right-aligned in its card: `Cancel` then the action | `Cancel` / `<Action>` |
-| **Main areas** | Header tabs, top right: `Home`, `Clients` (+ `New visit` on a computer; the round `+` on a phone) | — |
+| **Main areas** | Computer: header tabs top right, `Home`, `Clients`, `Money`, then `＋ New`. Phone: a bottom bar, `Home · Clients · ＋ New · Money` (`nav.css`); `＋ New` is a tab like the others, its icon a green pill, nothing floats. It opens the same four everywhere: New visit, Expense, Owner money, Count the cash (`QuickAdd.tsx`). Pages don't repeat these as buttons of their own | — |
+| **Period picker** | `Week · Month · All` with `‹ range ›`, the same on Home and Money (`PeriodPicker.tsx`, `usePeriod.ts`): title and picker on one line, then a quiet line with *Back to this week* when you've stepped away. Each page remembers its own mode | — |
+| **Home = numbers, Money = records** | Home answers "how's it going" for a week, month or all time, every amount **without VAT**. Profit first, with *In the business* and the rent beside it as equals; the stats sit quietly under the card; what's for pricing later (timing) is folded. Money is the books: one line of four figures, a *Show* filter, then the entries as paid | — |
+| **Money forms** | A dialog the size of the form on a computer, a sheet from the bottom on a phone (`.books-dialog`). Built from `MoneyForm.tsx`: a big `AmountInput`, `Segmented` for one-of-a-few, `DateLine` (today until *Change*), `FormActions` (Cancel / Save at the foot). A tap outside doesn't close a form | `Save · €25.00` |
+| **After saving money** | A small card over the page (`MoneySaved.tsx`): the stamp, what was saved, the amount, and the one thing to do (the receipt number). *Done*; expenses also *Add another* | `Done` |
+| **Light and dark** | `theme.ts` puts `data-theme` on `<html>` (auto follows the device; the footer's *Theme* pins it); `theme-dark.css` swaps the tokens. Components use role tokens, never hex: `--outline`, `--shadow-ink`, `--on-accent`, `--on-accent-loss`, `--on-sun`, `--field`, `--scrim`, `--dot` | `Theme: auto` |
+| **Sticky Save bars on a phone** | Sit on top of the bottom bar: `bottom: var(--nav-space)` | `.action-bar`, `.books-form-actions` |
 
 **Wizards (New visit):** the bottom bar is pinned to the bottom of the screen
 (or of the card on a computer) on every step, even when the step is short, so
@@ -41,7 +47,7 @@ that already works: remove `motion.css` from `main.tsx` and nothing breaks.
 | **Loading has a shape** | A skeleton of what is coming (`DashboardSkeleton`, `ListSkeleton`), not the word "Loading" |
 | **A working button says so in place** | `.btn-busy` puts a spinner inside the button at the same width; the label doesn't change to "Saving…" |
 | **Numbers count, bars grow** | The dashboard's headline numbers count to their value (`useCountUp`), from the last value when you change week. Bars and the milestone line draw themselves once |
-| **One celebration** | Saving a visit is the only moment that gets a show: the stamp, a short burst of confetti, the visit read back like a receipt, and the week's take-home going up by what the groom earned. Everything else stays quiet |
+| **One celebration** | Saving a visit is the only moment that gets a show: the stamp, a short burst of confetti, the visit read back like a receipt, and the week's revenue (without VAT) going up by what the groom earned. Everything else stays quiet |
 | **Reduced motion is respected everywhere** | With the device's *Reduce motion* setting on, screens cut instead of slide, numbers show their value at once, nothing loops, and the phone doesn't buzz. The guard is at the end of `motion.css`; `reducedMotion()` in `motion.ts` is the same check for code. The e2e tests run this way |
 
 **Timings and curves** are tokens in `motion.css` (`--dur-1` … `--dur-4`, `--ease-out`, `--ease-spring`): a press is about 120 ms, a chip or toast 220 ms, a screen change or a card arriving 380 ms, a bar or a number 650 ms. Use the tokens; don't invent a new duration per component.
@@ -57,7 +63,7 @@ Added in 0.8.0 (`frontend/src/sound.ts`). Five short tones made in the browser, 
 | Sound | When |
 |---|---|
 | `start` / `stop` | The timer starts (two notes up) / stops (the same two, down) |
-| `saved` | A visit is saved: a soft stamp, then three notes as the take-home counts up |
+| `saved` | A visit is saved: a soft stamp, then three notes as the week's revenue counts up |
 | `done` | A success toast (a profile saved, a pet added) |
 | `problem` | A toast that needs attention: one low note, not a buzzer |
 
@@ -74,7 +80,7 @@ Added in 0.8.0 (`frontend/src/PixelDogs.tsx`, `pixelSprites.ts`, `dogs.css`). Tw
 | Dog | Character | Where |
 |---|---|---|
 | **Collie** (black and white, tongue out) | The happy one | Corner of an empty week; on the Saved screen's milestone line (hops when the money lands); the waiting scene |
-| **Guard** (all black, tan eyebrow dots, never changes his face) | Guards whatever matters | Looks over the top of the take-home card, tail wagging beside his head; next to the collie on the Saved screen (tail wagging); in the *Delete this visit* box; the waiting scene |
+| **Guard** (all black, tan eyebrow dots, never changes his face) | Guards whatever matters | Looks over the top of Home's money card, tail wagging beside his head; next to the collie on the Saved screen (tail wagging); in the *Delete this visit* box; the waiting scene |
 
 - **They mean something where they sit.** The guard is only ever next to something worth guarding (money, a delete). Don't scatter them as decoration.
 - **The waiting scene** (`DogsWaiting`): both dogs look over a line at you. The collie pants, his tongue hanging over the line; the guard looks at him now and then and blinks; both tails wag. It appears only when a wait gets long (`useSlow`: about a second on a loading page, 0.7 s on a tap), so a fast load never flashes it.
@@ -86,10 +92,10 @@ Added in 0.8.0 (`frontend/src/PixelDogs.tsx`, `pixelSprites.ts`, `dogs.css`). Tw
 
 ## Seasonal accents
 
-Added in 0.10.0 (`frontend/src/festive.ts`, `festive.css`, `Festive.tsx`). A *Christmas on / off* switch next to *Sound*; off by default, stored on the device.
+Added in 0.10.0 (`frontend/src/festive.ts`, `festive.css`, `Snowfall.tsx`). A *Christmas on / off* switch next to *Sound*; off by default, stored on the device.
 
 - **One attribute, one file.** The switch sets `html[data-festive='on']`. Every festive rule in `festive.css` starts with it, so off means none of it exists. No component asks "is it Christmas?" except `App` (to mount the snow) and `sound.ts` (to pick the jingle).
-- **Accents, not a theme.** The colours, type, layout and where buttons are don't change. What's added sits on top: hats on the dogs (drawn in `pixelSprites.ts`, always in the page, shown by CSS), lights under the header, snow on the take-home cards, a few flakes in the air, festive confetti and a jingle on the Saved screen.
+- **Accents, not a theme.** The colours, type, layout and where buttons are don't change. What's added sits on top: hats on the dogs (drawn in `pixelSprites.ts`, always in the page, shown by CSS), lights under the header, snow on the money cards, a few flakes in the air, festive confetti and a jingle on the Saved screen.
 - **Never where the work happens.** No snow over New visit, nothing that covers a number or a button, nothing that takes a tap (`pointer-events: none`).
 - **Reduced motion:** the flakes are hidden and the lights stop glowing; the still parts (hats, snow on the cards) stay.
 - **Another season?** Same shape: a second attribute value and its own block of rules. Don't grow this into per-holiday components.
@@ -126,10 +132,18 @@ Added in 0.10.0 (`frontend/src/festive.ts`, `festive.css`, `Festive.tsx`). A *Ch
 - `frontend/src/TimerDial.tsx`, `frontend/src/SaveCelebration.tsx`: the two
   set pieces of New visit.
 - `frontend/src/sound.ts`: `play(name)`, the sounds, the on / off setting.
+- `frontend/src/Books.tsx` + `ExpenseForm.tsx` + `CashBox.tsx` + `booksModel.ts` + `books.css`: the
+  **Money** tab (0.12.0): list, expense form, entry sheet, owner money, the receipt
+  number screen. Named *Books* because `money.ts` (visit price boxes) already exists,
+  and Windows doesn't tell `Money.tsx` from `money.ts`. Rules: [`money.md`](../runbooks/money.md).
+  Same rule everywhere: no two `.ts`/`.tsx` files whose names differ only in case
+  (`Snowfall.tsx` was `Festive.tsx` next to `festive.ts` until 0.12.0, which broke
+  the build on Windows).
+- `frontend/src/QuickAdd.tsx` + `nav.css`: the ＋ menu and the phone's bottom bar.
 - `frontend/src/MoneyFields.tsx` + `money.ts`: price, tip and "the price changed"
   on New visit and Edit visit, the *Customer paid* check line and the mix-up
   note. What each box means: [`schema.md`](schema.md) → *Money on a visit*.
-- `frontend/src/festive.ts` + `festive.css` + `Festive.tsx`: the Christmas switch,
+- `frontend/src/festive.ts` + `festive.css` + `Snowfall.tsx`: the Christmas switch,
   everything it turns on, and the snow.
 - `frontend/src/PixelDogs.tsx` + `dogs.css`: `PixelDog`, `DogsWaiting`, where
   the dogs sit; `SlowOverlay` (ui.tsx) and `useSlow` (motion.ts) decide when a

@@ -140,12 +140,17 @@ class RentMonthOut(BaseModel):
     ``take_home`` is the whole month's price + tip (completed visits), the
     same rule as ``revenue_inc_tip``. ``covered_on`` is the first day it
     reached ``rent``; null while it hasn't. Rent is due on the 1st.
+
+    ``take_home_net`` and ``covered_on_net`` are the same with the VAT inside
+    prices taken out (Money's rate, #269): what Home shows.
     """
 
     month_start: date
     rent: float
     take_home: float
     covered_on: date | None
+    take_home_net: float | None = None
+    covered_on_net: date | None = None
 
 
 class AllTimeOut(BaseModel):
@@ -154,7 +159,8 @@ class AllTimeOut(BaseModel):
     With rent set (#229): ``rent_paid`` is every month's rent from
     ``rent_since`` through this month (due on the 1st, so this month counts in
     full), and ``after_rent`` is the take-home (inc tip) minus that. All three
-    are null when no rent has been set.
+    are null when no rent has been set. ``after_rent_net`` is the same with
+    the VAT inside prices taken out (Home, #269).
     """
 
     first_visit_date: date
@@ -163,6 +169,7 @@ class AllTimeOut(BaseModel):
     rent_since: date | None = None
     rent_paid: float | None = None
     after_rent: float | None = None
+    after_rent_net: float | None = None
 
 
 class MetricsPeriodOut(MetricsPeriodBlock):
@@ -187,3 +194,5 @@ class MetricsPeriodOut(MetricsPeriodBlock):
     # month, the month the range reaches today (or its end) in otherwise.
     # Null when that month has no rent set.
     rent: RentMonthOut | None = None
+    # The VAT inside prices (Money settings): Home shows amounts without it.
+    income_vat_rate: int = 19

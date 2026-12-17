@@ -38,7 +38,7 @@ class ImageTooLarge(ImageRejected):
     """
 
 
-def process_upload(data: bytes) -> bytes:
+def process_upload(data: bytes, *, max_edge: int = MAX_EDGE, quality: int = JPEG_QUALITY) -> bytes:
     """Validate, rotate, strip metadata, downscale, re-encode as JPEG.
 
     Raises:
@@ -59,10 +59,10 @@ def process_upload(data: bytes) -> bytes:
             img = img.convert("RGB")
 
             # In place, keeps aspect ratio, never upscales
-            img.thumbnail((MAX_EDGE, MAX_EDGE))
+            img.thumbnail((max_edge, max_edge))
 
             # No exif= argument: this is where GPS and timestamps are dropped
-            img.save(out, format="JPEG", quality=JPEG_QUALITY, optimize=True)
+            img.save(out, format="JPEG", quality=quality, optimize=True)
     except UnidentifiedImageError as exc:
         raise ImageRejected("Not a readable image") from exc
     except Image.DecompressionBombError as exc:

@@ -1,9 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+/** New visit sits in the ＋ New menu (on a computer: the header's "New"). */
+async function newVisit(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('menuitem', { name: /New visit/ }).click()
+}
 
 test('capture: search dog → service → Saved', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByRole('button', { name: 'New visit' }).click()
+  await newVisit(page)
 
   await page.locator('#dog_search').fill('SynDog Fluff')
   await page.getByRole('button', { name: /SynDog Fluff/i }).click()
@@ -32,11 +38,19 @@ test('capture: search dog → service → Saved', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText(/Saved SynDog Fluff/i, {
     timeout: 15_000,
   })
+  // The groom booked its income, and Money lists it.
+  await expect(page.locator('.saved-books-line')).toContainText('+€55')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Money', exact: true }).click()
+  await page.getByLabel('Show').selectOption({ label: 'Revenue' })
+  await expect(page.locator('.books-row-income', { hasText: 'SynDog Fluff' }).first()).toContainText(
+    '+€55.00',
+  )
 })
 
 test('capture: money boxes catch a tip typed into the price', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'New visit' }).click()
+  await newVisit(page)
   await page.locator('#dog_search').fill('SynDog Fluff')
   await page.getByRole('button', { name: /SynDog Fluff/i }).click()
   await page.getByRole('button', { name: 'Continue' }).click()

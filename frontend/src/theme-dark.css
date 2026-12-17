@@ -1,0 +1,54 @@
+/*
+ * Dark mode (0.12.0): the same retro look at night. Warm dark paper, cream
+ * ink, the same pine and mustard. theme.ts (and the first-paint script in
+ * index.html) put data-theme="dark" on <html>; everything else follows the
+ * tokens, so this file is mostly one block of colours.
+ *
+ * Loads after theme-retro.css and ui.css. Role tokens (--outline,
+ * --shadow-ink, --on-accent, --on-sun, --field, --scrim, --dot) are defined
+ * in theme-retro.css; a component that needs a colour should use one of them
+ * rather than a hex value, so it works in both.
+ */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ink: #f1e8d8;
+  --ink-muted: #b8ab95;
+  --ink-faint: #82776a;
+  --paper: #17130f;
+  --surface: #221d17;
+  --line: #3a3229;
+  --line-strong: #6b5d4b;
+
+  --accent: #2a8763; /* pine, a touch lighter so it carries on dark */
+  --accent-press: #22704f;
+  --accent-soft: #1e352b;
+  --sun: #f2b33d;
+  --sun-soft: #4a3916;
+  --clay: #e27a52;
+  --clay-soft: #4a281b;
+  --danger: #f07a5e;
+  --warn: #e8955c;
+
+  --outline: #6b5d4b;
+  --shadow-ink: #050403;
+  --on-accent: #fffaf0;
+  --on-sun: #231d16;
+  --field: #2a241d;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --dot: rgba(255, 240, 220, 0.05);
+
+  --sky-soft: #22323d;
+  --plum-soft: #3a2a36;
+  --moss-soft: #33371f;
+}
+
+/* The collie is drawn with a thin ink edge for cream cards; on dark paper a
+   light edge keeps his shape, and the black dog gets one so he doesn't vanish. */
+:root[data-theme='dark'] .pixel-dog-collie,
+:root[data-theme='dark'] .pixel-dog-guard {
+  filter: drop-shadow(1px 0 0 rgba(241, 232, 216, 0.35))
+    drop-shadow(-1px 0 0 rgba(241, 232, 216, 0.35)) drop-shadow(0 -1px 0 rgba(241, 232, 216, 0.35))
+    drop-shadow(0 1px 0 rgba(241, 232, 216, 0.35));
+}

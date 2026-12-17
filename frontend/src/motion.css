@@ -285,7 +285,7 @@ button,
 
 .chip.chip-on {
   animation: mm-pop var(--dur-3) var(--ease-spring);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow-ink);
 }
 
 .chip-static.chip-on {

@@ -10,6 +10,63 @@ Do **not** put client names, phone numbers, prices, or salon counts in this file
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-17
+
+**Money**, the books ([#267](https://github.com/BOYSABIO/muttmetrics/issues/267), [#268](https://github.com/BOYSABIO/muttmetrics/issues/268), [#269](https://github.com/BOYSABIO/muttmetrics/issues/269)): every groom books its own income, expenses come with numbered receipts and VAT, owner money and the cash box are tracked, and corrections never rewrite anything. On a phone the main places and a **＋** move to a bottom bar. **One migration** (run by the deploy). **On the box, after deploying:** book the grooms already logged and check the start of the books with `ops/books.py` (below).
+
+### Added
+
+- **Income from grooms, automatically:** saving a completed visit books its price and tip as income (VAT inside, 19 % by default, changeable in *Money settings*). Editing, cancelling or deleting the visit reverses what was booked and books the new figures, with the reason. The groom's saved screen says what went into the books as revenue, and the VAT inside it
+- **Paid with** on the visit form: *Cash* (everything for now) and *Card*, greyed out until the card reader is switched on
+- **The cash box:** **Count the cash** on one screen: what's in the box, what the books expect beside it (*It matches*, or *€X less in the box*), and what the difference was (*I took money out* / *I put money in* / *Something else* with a note). The very first count also asks for the starting cash on the same screen (blank if the box was empty). The balance is on Money
+- **Home is the numbers, Money is the records.** Home shows money **without VAT** (the VAT inside prices isn't the groomer's to spend). Read top to bottom in the order it matters:
+  - **Profit first**, for a week and a month alike (*€X revenue − €Y expenses, without VAT*, against the same days last time), and beside it two equals: **In the business** (the cash box; the bank joins it once it's on) and **the rent** (*€1,418 to go*, its bar, *€582 of €2,000*). **All time**: profit since the books started, in the business, and the next groom milestone, with what's left after rent. Before the books start, revenue leads instead
+  - then *Revenue · Grooms · Hours · €/hour* in a quiet row under the card, the days, and € / hour by coat
+  - *Timing* (how long grooms took against the estimate) is folded away: one line, opened when wanted
+  - the rent bar, € / hour by coat and the saved groom's *Revenue · this week* are without VAT too, so every amount on Home is the same kind
+- **Money tab**, read top to bottom: **Week · Month · All**, the same picker as Home (Money opens on the month; *All* shows the newest entries and *Show older entries*); one line of four figures (*Revenue*, *Expenses*, *Profit*, *Cash box* with *Count*), totals without VAT, entries as paid, and the period's VAT to pay; *Show: Everything · Revenue · Expenses · Owner money · Cash box* as a filter next to search and categories; expenses waiting for a receipt tagged in the list; then the entries: cards on a phone, a table on a computer
+  - forms and an entry's details open as a **dialog the size of its content** (on a phone, a sheet from the bottom), with Cancel / Save always at its foot. A tap outside doesn't close a form, so half-typed money stays
+  - after saving, a **small card** says what was saved, the way a groom gets its saved screen: the stamp, the amount, who and what, and for an expense the number to write on the paper
+  - **Add expense**, one screen with Save always in reach: *Add receipt* (photo, PDF or a supplier's e-invoice) or *No receipt?*; the total paid, big, with the VAT on one line underneath (*Change* for 7 % / none, VAT printed a few cents different, or a receipt with two rates); what it was for; category; shop or company (suggests ones used before; with a receipt the name doesn't need to be exact); paid with *Cash box* or *My own money*; the date (older dates fine)
+  - the **number** to write on the paper (`B-<year>-0001`, counting per year with no gaps), on the saved card. Every expense gets one straight away, photo or not; a photo found later goes under the same number
+  - an expense's sheet: net + VAT per rate, the receipt, **Correct** (cancel with a reason, then a filled-in copy that keeps the receipt and its number), **Cancel entry**, **Log again**, **Attach receipt**; a groom's sheet: price and tip with VAT, and **Open the visit**
+  - **Owner money:** money put in or taken out, not income or cost: *Put money in | Took money out*, the amount, the date (today until changed), a note
+- **Dark mode:** follows the phone's or computer's own light/dark setting; *Theme: auto / light / dark* in the footer pins it on this device. The same retro look on warm dark paper; set before the first paint, so it never flashes light
+- **Navigation:** on a phone, a bottom bar *Home · Clients · ＋ New · Money* (＋ New is a tab like the others, nothing floats over the page); on a computer, *＋ New* in the header. Both open **New visit**, **Expense**, **Owner money**, **Count the cash**, so Money has no add buttons of its own
+- **Paid with own money** saves the expense plus an owner contribution, so the cost counts and the cash box doesn't move. The list shows both halves (the expense, and under it *Owner contribution*)
+- Every expense needs a receipt or a reason. *I'll add it later* keeps the VAT until the receipt is attached. *The shop gave none* or *Lost it* makes a **self-made receipt**: the full name and address of who was paid and what it was for are required, and it's saved without VAT
+- **Documents** behind the entries, in both directions: received now (shop receipt, invoice, self-made receipt), issued later (receipt book, card or till receipts for grooms) without changing what's saved. The shop's own number can be kept and searched, and every entry has room for a bank reference to check against a bank import later
+- Categories in English in the app, with German names kept for the accountant's export
+- `GET /money/summary?start=&end=`: revenue, expenses, profit, VAT and the cash box for any range (Home uses it). `GET /money/entries` also takes `start`/`end` and a `limit` (groups, newest first, with `has_more`). `/metrics/period` also sends the VAT rate in prices, and the rent figures without VAT (`take_home_net`, `covered_on_net`, `after_rent_net`)
+- `ops/books.py`: show or move the start of the books, switch the bank on later, set the VAT in prices, and **book the grooms already logged** (`--book-visits`). Dry run unless `--apply`
+- Docs: [`money.md`](docs/runbooks/money.md) (the rules and why), `schema.md`, `privacy.md` (money records are business records, kept by tax rules), `backup.md`
+
+### Fixed
+
+- **The app didn't build on Windows** (since 0.10.0): `Festive.tsx` sat next to `festive.ts`, and Windows doesn't tell the two names apart, so `import './Festive'` found the wrong file. Renamed to `Snowfall.tsx`; a test now fails on any OS if two frontend files differ only in case
+- `test_deploy.py`'s umask test skips on Windows, where `os.umask` exists but always reads back 0
+
+### How it's kept honest
+
+- `ledger_entry`, `document`, `document_file`, `entry_document` and `cash_count` are **append-only**: Postgres triggers refuse updates, deletes and truncates, so a mistake can only be fixed by a visible counter-entry with a reason
+- Every row satisfies gross = net + VAT (a database check)
+- A groom's income changes only through its visit: the old figures stay, reversed, with the reason; a deleted visit's income stays too
+- Receipt photos are stored larger than capture photos so small print stays readable; PDFs and e-invoices are stored byte for byte; the file type is read from the file, not its name
+- Receipts live under `PHOTO_ROOT/receipts/`, so the nightly copy includes them; `ops/photo_sweep.py` never touches them
+
+### On the box (as `muttmetrics` in `/opt/muttmetrics`, after hours)
+
+```bash
+.venv/bin/python ops/deploy.py --to v0.12.0
+.venv/bin/python ops/books.py                       # when the books start (the first logged visit)
+.venv/bin/python ops/books.py --book-visits         # dry run: the grooms that will be booked
+.venv/bin/python ops/books.py --book-visits --apply
+```
+
+Then, on the phone: **Count the cash** once. The grooms booked all count as cash, so most of the first difference is money that went home: *I took money out*.
+
+To move the start: `.venv/bin/python ops/books.py --starts-on YYYY-MM-DD` (dry run), then add `--apply`.
+
 ## [0.11.0] — 2026-11-25
 
 Bath and Trim as their own services, and "is the rent covered?" on the take-home card. **Two migrations** (run by the deploy). **On the box, after deploying:** set the rent once with `ops/rent.py` (below). No seed.

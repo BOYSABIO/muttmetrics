@@ -102,11 +102,18 @@ erDiagram
 |-------|------|-------------------|
 | `owner` | Slow-changing client (human). Behavioural aggregates. | → many `pet`, many `visit` |
 | `pet` | Slow-changing physical + temperament priors per animal (`species` dog/cat). | → `owner`, → `breed` (×2 for mixes), → many `visit` |
-| `visit` | **Fact table** — one row per groom; training labels live here. | → `pet`, `owner`, → `service` (booked + actual), → many `visit_add_on` |
+| `visit` | **Fact table** — one row per groom; training labels live here. `paid_with` cash / card (card once the bank is on); saving a completed visit books its income (`ledger_entry.visit_id`). | → `pet`, `owner`, → `service` (booked + actual), → many `visit_add_on` |
 | `breed` | Reference priors for cold start (coat, duration, matting risk). `species` must match the pet. | ← `pet.breed_id`, `pet.breed_secondary_id` |
 | `service` | Reference groom types (slug, minutes, **price floor**). | ← `visit.booked_service_id`, `visit.actual_service_id` |
 | `add_on` | Technique / add-on catalog (hand stripping, etc.) ([#192](https://github.com/BOYSABIO/muttmetrics/issues/192)). | ← `visit_add_on` |
 | `visit_add_on` | Which techniques were used on a visit. | → `visit`, → `add_on` |
+| `ledger_entry` | **Money records** (0.12.0, [#268](https://github.com/BOYSABIO/muttmetrics/issues/268)). Append-only: triggers refuse `UPDATE` / `DELETE` / `TRUNCATE`; a mistake gets a counter-entry (`reverses_id` + `reason`). `gross = net + vat_amount` (CHECK). `group_key` ties what was saved together (split-VAT lines, an own-money payment's two halves). `counterparty` is who was paid; `counterparty_address` is required for a self-made receipt (no receipt: saved at 0 % VAT). Income from a groom carries `visit_id` (a plain number, not a foreign key: a deleted visit's reversed income stays). `external_ref`: a bank transaction ID for matching an import later. See [`money.md`](../runbooks/money.md) | → `ledger_category`, → itself (`reverses_id`), `visit_id` → `visit` (no FK), many `entry_document` |
+| `ledger_category` | Expense and income categories (`kind`; income: *Grooming*, *Tips*): `name_en` in the app, `name_de` on the export, default VAT rate | ← `ledger_entry` |
+| `document` | The paper behind an entry. `direction` received / issued, `kind` (receipt, invoice, self-made, …). A received one has `number` = `B-<year>-<seq>` (computed) from the moment its expense is saved, unique per year, no gaps; `external_number` is the issuer's own number. Append-only | many `document_file`, many `entry_document` |
+| `document_file` | A photo, PDF or e-invoice of a document under `PHOTO_ROOT/receipts/<year>/`, added with the entry or later. Append-only | → `document` |
+| `entry_document` | Which document belongs to which entry. Append-only | → `ledger_entry`, → `document` |
+| `books_setting` | One row: `starts_on` (no entry before it), `bank_enabled` (also turns on card payments), `income_vat_rate` (VAT inside groom prices). Changed with `ops/books.py`; the VAT rate also in the app | none |
+| `cash_count` | Each count of the cash box: `counted`, what the books `expected`, and the `difference_group` booked when they didn't match. Append-only | none |
 | `fixed_cost` | Monthly fixed costs, one row per change "from this month on" (only `rent` for now, utilities included; [#229](https://github.com/BOYSABIO/muttmetrics/issues/229)). Amounts are the salon's own: set on the box with `ops/rent.py`, never in the repo | none (read by `metric_rent`) |
 | `photo` | One row per stored image file. Bytes live on disk under `PHOTO_ROOT`, **not** in the database ([ADR-002](./adr/002-photo-storage.md)). | → `pet` (required), → `visit` (optional — a profile photo has no visit) |
 

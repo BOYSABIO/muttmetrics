@@ -1,0 +1,222 @@
+/* ------------------------------------------------------------------ */
+/* Navigation (0.12.0): on a phone the main places and ＋ New sit in a */
+/* bar at the bottom, in thumb reach; on a computer they stay in the    */
+/* header with "＋ New". The ＋ menu (QuickAdd.tsx) is a sheet above   */
+/* the bar on a phone and a dropdown under "＋ New" on a computer.      */
+/* ------------------------------------------------------------------ */
+
+main.app-home {
+  /* Room the bottom bar takes; sticky Save bars sit on top of it. */
+  --nav-space: 0px;
+}
+
+.bottom-bar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  main.app-home {
+    --nav-space: calc(4.4rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--nav-space);
+  }
+
+  /* The tabs live in the bottom bar now. */
+  .app-header-home .home-links {
+    display: none;
+  }
+
+  .bottom-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    height: var(--nav-space);
+    padding: 0 0.5rem env(safe-area-inset-bottom, 0px);
+    border-top: var(--edge);
+    background: var(--surface);
+  }
+
+  .bottom-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    height: 100%;
+    min-height: 0;
+    padding: 0 0 0.2rem;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    font-weight: 650;
+  }
+
+  .bottom-tab-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .bottom-tab[aria-current='page'] {
+    color: var(--ink);
+  }
+
+  .bottom-tab[aria-current='page'] .bottom-tab-icon {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: var(--sun);
+  color: var(--on-sun);
+}
+
+  /* ＋ New: a tab like the others, its icon a small green pill so it
+     still reads as "add". Nothing sticks out of the bar. */
+  .bottom-add {
+    color: var(--ink);
+  }
+
+  .bottom-add .bottom-tab-icon {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .bottom-add .bottom-tab-icon svg {
+    transition: transform 0.18s var(--ease-out, ease-out);
+  }
+
+  .bottom-add[aria-expanded='true'] .bottom-tab-icon svg {
+    transform: rotate(45deg);
+  }
+
+  /* The footer's toggles stay above the bar. */
+  .app-footer {
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* Sticky Save bars sit on top of the bottom bar, not under it. */
+.action-bar,
+.books-form-actions {
+  bottom: var(--nav-space, 0px);
+}
+
+/* The ＋ menu ---------------------------------------------------------- */
+
+.quick-add-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--scrim);
+}
+
+.quick-add {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(var(--nav-space, 0px) + 0.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border: var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--pop);
+  animation: quick-add-in 0.18s var(--ease-out, ease-out) both;
+}
+
+.quick-add-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 3.6rem;
+  padding: 0.55rem 0.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+  text-align: left;
+  font-weight: 400;
+}
+
+.quick-add-item:hover,
+.quick-add-item:focus-visible {
+  border-color: var(--outline);
+  background: var(--field);
+}
+
+.quick-add-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 1.5px solid var(--outline);
+  border-radius: 50%;
+  background: var(--sun);
+  font-weight: 700;
+  color: var(--on-sun);
+}
+
+.quick-add-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.quick-add-title {
+  font-weight: 700;
+}
+
+.quick-add-hint {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+@keyframes quick-add-in {
+  from {
+    transform: translateY(0.75rem);
+    opacity: 0;
+  }
+}
+
+/* On a computer: a dropdown under the header's "＋ New". */
+@media (min-width: 768px) {
+  .quick-add-backdrop {
+    background: transparent;
+  }
+
+  .quick-add {
+    top: 4.6rem;
+    bottom: auto;
+    left: auto;
+    right: max(1rem, calc((100vw - var(--page-max, 72rem)) / 2 + 1rem));
+    width: 20rem;
+  }
+
+  .header-new-visit {
+    gap: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-add {
+    animation: none;
+  }
+
+  .bottom-add .bottom-tab-icon svg {
+    transition: none;
+  }
+}

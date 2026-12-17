@@ -82,7 +82,7 @@
 
 .toast-error .toast-icon {
   background: var(--clay);
-  color: var(--surface);
+  color: var(--on-accent);
 }
 
 .toast-spinner {
@@ -141,7 +141,7 @@ button.toast-close:hover:not(:disabled) {
   min-width: 3.5rem;
   padding: 0 1.05rem;
   border-radius: 999px;
-  color: var(--surface);
+  color: var(--on-accent);
   font-size: 1rem;
   font-weight: 700;
   white-space: nowrap;
@@ -315,6 +315,7 @@ button.toast-close:hover:not(:disabled) {
 /* The current tab keeps its colour under the pointer. */
 .home-link[aria-current='page']:hover:not(:disabled) {
   background: var(--sun);
+  color: var(--on-sun);
 }
 
 /* ------------------------------------------------------------------ */
@@ -537,7 +538,7 @@ button.toast-close:hover:not(:disabled) {
   border: var(--edge);
   border-radius: 50%;
   background: var(--accent);
-  color: var(--surface);
+  color: var(--on-accent);
   animation: saved-stamp 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.15s both;
 }
 
@@ -595,7 +596,9 @@ button.toast-close:hover:not(:disabled) {
 
 .saved-piece-dot { border-radius: 50%; }
 .saved-piece-bar { width: 4px; height: 12px; left: -2px; top: -6px; }
-.saved-piece-sun { background: var(--sun); }
+.saved-piece-sun { background: var(--sun);
+  color: var(--on-sun);
+}
 .saved-piece-pine { background: var(--accent); }
 .saved-piece-clay { background: var(--clay); }
 .saved-piece-ink { background: var(--ink); }
@@ -703,13 +706,27 @@ button.toast-close:hover:not(:disabled) {
 .saved-receipt-total {
   margin-top: 0.2rem;
   padding-top: 0.5rem;
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--outline);
 }
 
 .saved-receipt-total dt,
 .saved-receipt-total dd {
   color: var(--ink);
   font-size: 0.95rem;
+}
+
+/* What the groom put in the books (Money, #269). */
+.saved-books-line {
+  margin: 0.6rem 0 0;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.saved-books-line strong {
+  color: var(--accent);
 }
 
 .saved-week {
@@ -723,7 +740,7 @@ button.toast-close:hover:not(:disabled) {
   border: var(--edge);
   border-radius: var(--radius);
   background: var(--accent);
-  color: var(--surface);
+  color: var(--on-accent);
   box-shadow: var(--pop);
   animation: mm-rise 0.4s var(--ease-out) 0.35s both;
 }
@@ -775,7 +792,7 @@ section.panel h2.saved-week-label {
   border: var(--edge);
   border-radius: 999px;
   background: var(--sun);
-  color: var(--ink);
+  color: var(--on-sun);
   box-shadow: var(--pop-sm);
   font-family: var(--mono);
   font-size: 0.85rem;
@@ -811,6 +828,7 @@ section.panel h2.saved-week-label {
   background: var(--sun);
   transform-origin: left center;
   animation: mm-grow-x 0.9s var(--ease-out) 0.8s both;
+  color: var(--on-sun);
 }
 
 .saved-milestone-text {
@@ -820,7 +838,7 @@ section.panel h2.saved-week-label {
 }
 
 .saved-milestone-text strong {
-  color: var(--surface);
+  color: var(--on-accent);
 }
 
 .saved-next {
@@ -888,7 +906,7 @@ section.panel h2.saved-next-title {
 }
 
 .photo-frame:hover {
-  border-color: var(--ink);
+  border-color: var(--outline);
   color: var(--ink);
 }
 
@@ -937,7 +955,7 @@ button.dog-avatar-editable:active:not(:disabled) {
 
 .dog-avatar-badge {
   box-shadow: 0 0 0 2px var(--ink);
-  color: var(--surface);
+  color: var(--on-accent);
 }
 
 /* ------------------------------------------------------------------ */

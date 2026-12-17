@@ -56,12 +56,22 @@
   --danger: #b3361f;
   --warn: #b84b1c;
 
+  /* Roles that stay put when dark mode swaps the paper and ink (theme-dark.css). */
+  --outline: var(--ink); /* card and control outlines */
+  --shadow-ink: var(--ink); /* the hard offset shadows */
+  --on-accent: #fffaf0; /* text on pine */
+  --on-sun: #231d16; /* text on mustard */
+  --on-accent-loss: #f6d3c2; /* "down" and a loss, on pine */
+  --field: #fff; /* inside inputs */
+  --scrim: rgba(35, 29, 22, 0.45); /* behind dialogs */
+  --dot: rgba(35, 29, 22, 0.08); /* the paper's dot grid */
+
   --radius: 14px;
   --radius-sm: 10px;
-  --edge: 2px solid var(--ink);
-  --pop-sm: 2px 2px 0 var(--ink);
-  --pop: 4px 4px 0 var(--ink);
-  --pop-lg: 6px 6px 0 var(--ink);
+  --edge: 2px solid var(--outline);
+  --pop-sm: 2px 2px 0 var(--shadow-ink);
+  --pop: 4px 4px 0 var(--shadow-ink);
+  --pop-lg: 6px 6px 0 var(--shadow-ink);
   --shadow: var(--pop);
   --ring: 0 0 0 3px var(--sun);
 
@@ -75,7 +85,7 @@
 /* Faint dot grid, like graph paper. */
 body {
   background:
-    radial-gradient(rgba(35, 29, 22, 0.08) 1px, transparent 1.3px) 0 0 / 18px 18px,
+    radial-gradient(var(--dot) 1px, transparent 1.3px) 0 0 / 18px 18px,
     var(--paper);
 }
 
@@ -100,7 +110,7 @@ body {
 
 ::selection {
   background: var(--sun);
-  color: var(--ink);
+  color: var(--on-sun);
 }
 
 /* ------------------------------------------------------------------ */
@@ -152,8 +162,9 @@ section.panel h2 {
   margin-right: 0.35rem;
   border-radius: 50%;
   background: var(--sun);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--outline);
   vertical-align: 0;
+  color: var(--on-sun);
 }
 
 .brand-home::after {
@@ -164,8 +175,9 @@ section.panel h2 {
   margin-left: 0.3rem;
   border-radius: 50%;
   background: var(--sun);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--outline);
   vertical-align: 0.15em;
+  color: var(--on-sun);
 }
 
 .app-header h1,
@@ -224,6 +236,7 @@ section.panel h2 {
   background: var(--sun);
   box-shadow: inset 0 0 0 2px var(--ink);
   border-radius: 999px;
+  color: var(--on-sun);
 }
 
 .header-back {
@@ -260,6 +273,7 @@ section.panel h2 {
 
 .week-nav-btn:active:not(:disabled) {
   background: var(--sun);
+  color: var(--on-sun);
 }
 
 .week-nav-btn:not(:disabled):hover svg {
@@ -294,6 +308,7 @@ section.panel h2 {
   background: var(--sun);
   box-shadow: inset 0 0 0 1.5px var(--ink);
   transition: transform 0.3s var(--ease-spring);
+  color: var(--on-sun);
 }
 
 .period-mode-btn {
@@ -393,14 +408,14 @@ button.danger,
 button.primary,
 .actions > button.primary {
   background: var(--accent);
-  color: var(--surface);
+  color: var(--on-accent);
 }
 
 button.danger,
 .actions > button.danger {
   background: var(--clay-soft);
   color: var(--danger);
-  border-color: var(--ink);
+  border-color: var(--outline);
 }
 
 button:not([class]):hover:not(:disabled),
@@ -410,9 +425,9 @@ button.danger:hover:not(:disabled),
 .timer-controls button:hover:not(:disabled),
 .photo-button:hover,
 .this-week-empty button:hover:not(:disabled) {
-  border-color: var(--ink);
+  border-color: var(--outline);
   transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
 }
 
 button.primary:hover:not(:disabled),
@@ -423,7 +438,7 @@ button.primary:hover:not(:disabled),
 button.danger:hover:not(:disabled),
 .actions > button.danger:hover:not(:disabled) {
   background: var(--clay);
-  color: var(--surface);
+  color: var(--on-accent);
 }
 
 button:not([class]):active:not(:disabled),
@@ -434,7 +449,7 @@ button.danger:active:not(:disabled),
 .photo-button:active,
 .this-week-empty button:active:not(:disabled) {
   transform: translate(2px, 2px);
-  box-shadow: 0 0 0 var(--ink);
+  box-shadow: 0 0 0 var(--shadow-ink);
 }
 
 button:disabled {
@@ -473,13 +488,13 @@ button.linkish {
 
 .fab:hover:not(:disabled) {
   transform: translate(-1px, -1px) rotate(90deg);
-  box-shadow: 5px 5px 0 var(--ink);
-  border-color: var(--ink);
+  box-shadow: 5px 5px 0 var(--shadow-ink);
+  border-color: var(--outline);
 }
 
 .fab:active:not(:disabled) {
   transform: translate(3px, 3px) rotate(90deg);
-  box-shadow: 0 0 0 var(--ink);
+  box-shadow: 0 0 0 var(--shadow-ink);
 }
 
 /* ------------------------------------------------------------------ */
@@ -500,13 +515,13 @@ select,
 textarea {
   border: var(--edge);
   border-radius: var(--radius-sm);
-  background-color: var(--surface);
+  background-color: var(--field);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: var(--ink);
+  border-color: var(--outline);
   box-shadow:
     var(--ring),
     var(--pop-sm);
@@ -534,8 +549,8 @@ select,
 
 .chip-on {
   background: var(--sun);
-  border-color: var(--ink);
-  color: var(--ink);
+  border-color: var(--outline);
+  color: var(--on-sun);
 }
 
 .chip input,
@@ -561,7 +576,7 @@ input[type='checkbox'] {
   border: var(--edge);
   border-radius: 5px;
   background: var(--surface) no-repeat center / 85%;
-  box-shadow: 1.5px 1.5px 0 var(--ink);
+  box-shadow: 1.5px 1.5px 0 var(--shadow-ink);
   cursor: pointer;
   transition:
     background-color 0.12s,
@@ -581,14 +596,14 @@ input[type='checkbox']:checked {
 
 input[type='checkbox']:active {
   transform: translate(1px, 1px);
-  box-shadow: 0 0 0 var(--ink);
+  box-shadow: 0 0 0 var(--shadow-ink);
 }
 
 input[type='checkbox']:focus-visible {
   outline: none;
   box-shadow:
     var(--ring),
-    1.5px 1.5px 0 var(--ink);
+    1.5px 1.5px 0 var(--shadow-ink);
 }
 
 @keyframes retro-check {
@@ -717,7 +732,7 @@ input[type='checkbox']:focus-visible {
 }
 
 .timer button.timer-stop:hover:not(:disabled) {
-  background: #000;
+  background: var(--shadow-ink);
 }
 
 .wizard-steps li {

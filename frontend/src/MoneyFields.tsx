@@ -62,6 +62,29 @@ export function MoneyFields({ idPrefix, value, onChange, disabled, listFrom = nu
 
       {total !== null && <p className="money-total">{total}</p>}
 
+      {/* Everything is cash for now; Card switches on with the card reader
+          (business account), so it's shown but can't be picked yet. */}
+      <div className="field">
+        <span className="field-label" id={id('paid_with_label')}>
+          Paid with
+        </span>
+        <div
+          className="books-segmented paid-with"
+          role="radiogroup"
+          aria-labelledby={id('paid_with_label')}
+        >
+          <label className="is-on">
+            <input type="radio" name={id('paid_with')} checked readOnly disabled={disabled} />
+            Cash
+          </label>
+          <label className="is-disabled">
+            <input type="radio" name={id('paid_with')} checked={false} readOnly disabled />
+            Card
+          </label>
+        </div>
+        <p className="field-note">Card comes with the card reader.</p>
+      </div>
+
       <label className="checkbox-row" htmlFor={id('price_changed')}>
         <input
           id={id('price_changed')}

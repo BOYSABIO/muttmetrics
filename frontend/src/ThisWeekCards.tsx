@@ -4,8 +4,8 @@
  */
 
 import type { CSSProperties } from 'react'
-import type { AllTimeOut, MetricsPeriodBlock, PeriodSummary, RentMonth } from './api'
-import { formatShortDate } from './dates'
+import type { AllTimeOut, MetricsPeriodBlock, PeriodMoney, PeriodSummary, RentMonth } from './api'
+import { formatShortDate, todayISODate } from './dates'
 import { useCountUp } from './motion'
 import { PixelDog } from './PixelDogs'
 import { PawMark } from './ui'
@@ -19,10 +19,14 @@ import {
   formatCap,
   formatHours,
   afterRentLine,
+  cellWithoutVat,
   formatMoney,
+  formatSignedMoney,
+  moneyDelta,
   nextMilestone,
   rateText,
   rentLine,
+  summaryWithoutVat,
   sortCoatCells,
   summaryDeltas,
 } from './thisWeekModel'
@@ -68,8 +72,11 @@ export function HeroCard({
   milestone,
   rent,
   allTime,
+  books,
+  previousBooks,
 }: {
   mode: 'week' | 'month' | 'all'
+  /** Amounts already without VAT (summaryWithoutVat). */
   summary: PeriodSummary
   previous: PeriodSummary | null
   /** The previous period is clipped to the same elapsed days. */
@@ -77,79 +84,147 @@ export function HeroCard({
   minN: number
   /** Progress toward the next groom milestone — all-time mode only. */
   milestone?: { toGo: number; next: number; progress: number }
-  /** The month's rent against its take-home (#229) — week and month modes. */
+  /** The month's rent against its revenue (#229), without VAT — week and month. */
   rent?: RentMonth | null
   /** All-time totals, for "after rent" — all-time mode only. */
   allTime?: AllTimeOut | null
+  /** The books for the same range (#269); null when they can't say. */
+  books?: PeriodMoney | null
+  /** The books for the period before, to compare profit with. */
+  previousBooks?: PeriodMoney | null
 }) {
   const afterRent = mode === 'all' && allTime ? afterRentLine(allTime) : null
   const deltas = mode === 'all' ? null : summaryDeltas(summary, previous)
   const tips = summary.revenue_inc_tip - summary.revenue_ex_tip
   const rate = rateText(summary.eur_per_hour_inc_tip)
+  // A range the books cover (it ends on or after their start).
+  const inBooks = books != null && books.end >= books.books_start
+  // Profit leads whenever the books can say it; before them, revenue.
+  const profitLed = inBooks
+  const headline = profitLed ? Number(books.totals.profit) : summary.revenue_inc_tip
+  const previousInBooks =
+    previousBooks != null && previousBooks.end >= previousBooks.books_start
+  const headlineDelta =
+    mode === 'all'
+      ? null
+      : profitLed
+        ? previousInBooks
+          ? moneyDelta(Number(books.totals.profit), Number(previousBooks.totals.profit))
+          : null
+        : (deltas?.takeHome ?? null)
   const aria =
     mode === 'week' ? 'Week headlines' : mode === 'month' ? 'Month headlines' : 'All-time headlines'
   // The headline numbers count to their value (from the last period's, when
   // you step between weeks), so a change reads as a change.
-  const takeHome = useCountUp(summary.revenue_inc_tip, 'hero.takeHome')
+  const value = useCountUp(headline, 'hero.headline')
   const grooms = useCountUp(summary.visit_count, 'hero.grooms')
   const rateValue = useCountUp(summary.eur_per_hour_inc_tip.value ?? 0, 'hero.rate')
   return (
-    // The wrapper only gives the guard dog an edge to look over: he keeps an
-    // eye on the take-home from behind the card.
-    <div className="tw-hero-wrap">
-      <PixelDog who="guard" peek className="tw-hero-guard" />
-      <section className="tw-card tw-hero" aria-label={aria}>
-        <PawMark className="tw-hero-mark" />
-        <h2 className="tw-label">Take-home</h2>
-        <p className="tw-hero-value">{formatMoney(takeHome)}</p>
-        <p className="tw-hero-sub">
-          {tips > 0 ? (
-            `${formatMoney(summary.revenue_ex_tip)} + ${formatMoney(tips)} tips`
-          ) : (
-            'incl. tips'
-          )}
-          {mode !== 'all' && deltas ? (
-            <>
-              {' · '}
-              <DeltaTag delta={deltas.takeHome} label={comparisonLabel(mode, partial)} />
-            </>
-          ) : mode !== 'all' && previous ? (
-            <span className="tw-delta-label">
-              {' · '}none last {mode}
-              {partial ? ' by now' : ''}
-            </span>
-          ) : null}
-        </p>
-        <div className="tw-hero-stats">
-          <MiniStat title="Grooms" value={String(Math.round(grooms))} delta={deltas?.grooms ?? null} />
-          <MiniStat title="Hours" value={formatHours(summary.groomed_minutes)} delta={deltas?.hours ?? null} />
-          <MiniStat
-            title="€ / hour"
-            value={rate !== null ? formatMoney(rateValue) : `${summary.eur_per_hour_n}/${minN}`}
-            delta={deltas?.eurPerHour ?? null}
-            thin={rate === null}
-          />
-        </div>
-        {milestone ? (
-          <div className="tw-milestone tw-hero-milestone">
-            <div className="tw-milestone-track" aria-hidden>
-              <span className="tw-milestone-fill" style={{ width: `${milestone.progress * 100}%` }} />
-            </div>
-            <p className="tw-milestone-text">
-              <strong>{milestone.toGo}</strong> more {milestone.toGo === 1 ? 'groom' : 'grooms'} to{' '}
-              <strong>{milestone.next}</strong>
+    <section className="tw-headlines" aria-label={aria}>
+      {/* The wrapper only gives the guard dog an edge to look over: he keeps
+          an eye on the money from behind the card. */}
+      <div className="tw-hero-wrap">
+        <PixelDog who="guard" peek className="tw-hero-guard" />
+        <div className="tw-card tw-hero">
+          <PawMark className="tw-hero-mark" />
+          <h2 className="tw-label">
+            {profitLed ? 'Profit' : 'Revenue'}
+            {mode === 'all' && profitLed ? ` since ${formatShortDate(books.books_start)}` : ''}
+          </h2>
+          <div className="tw-hero-row">
+            <p className={headline < 0 ? 'tw-hero-value tw-hero-value-loss' : 'tw-hero-value'}>
+              {formatSignedMoney(value)}
             </p>
+            {headlineDelta ? (
+              <p className="tw-hero-compare">
+                <DeltaTag delta={headlineDelta} label={comparisonLabel(mode as 'week' | 'month', partial)} />
+              </p>
+            ) : null}
           </div>
+          <p className="tw-hero-sub">
+            {profitLed ? (
+              <>
+                {formatMoney(Number(books.totals.income_net))} revenue −{' '}
+                {formatMoney(Number(books.totals.expenses_net))} expenses, without VAT
+              </>
+            ) : (
+              <>without VAT{tips > 0 ? `, incl. ${formatMoney(tips)} tips` : ', tips included'}</>
+            )}
+          </p>
+          {/* What the business has, and the rent: side by side, as equals. */}
+          <div className="tw-hero-split">
+            {inBooks ? (
+              <div className="tw-hero-fig">
+                <h3 className="tw-hero-fig-label">In the business</h3>
+                <p className="tw-hero-fig-value">{formatMoney(Number(books.totals.cash_box))}</p>
+                <p className="tw-hero-fig-sub">
+                  cash box{mode === 'all' || books.end >= todayISODate() ? '' : ` on ${formatShortDate(books.end)}`}
+                </p>
+              </div>
+            ) : null}
+            {mode !== 'all' && rent ? <RentFigure rent={rent} /> : null}
+            {milestone ? (
+              <div className="tw-hero-fig">
+                <h3 className="tw-hero-fig-label">Next milestone</h3>
+                <p className="tw-hero-fig-value">
+                  {milestone.toGo} <span className="tw-hero-fig-unit">to {milestone.next}</span>
+                </p>
+                <div className="tw-milestone-track" aria-hidden>
+                  <span className="tw-milestone-fill" style={{ width: `${milestone.progress * 100}%` }} />
+                </div>
+              </div>
+            ) : null}
+          </div>
+          {afterRent !== null ? <p className="tw-milestone-text tw-rent-after">{afterRent}</p> : null}
+        </div>
+      </div>
+      {/* The work behind the number: quiet, on the page, not in the card. */}
+      <div className={`tw-stats-row${profitLed ? ' tw-stats-row-4' : ''}`}>
+        {profitLed ? (
+          <MiniStat
+            title="Revenue"
+            value={formatMoney(summary.revenue_inc_tip)}
+            delta={deltas?.takeHome ?? null}
+          />
         ) : null}
-        {mode !== 'all' && rent ? <RentBar rent={rent} /> : null}
-        {afterRent !== null ? <p className="tw-milestone-text tw-rent-after">{afterRent}</p> : null}
-      </section>
+        <MiniStat title="Grooms" value={String(Math.round(grooms))} delta={deltas?.grooms ?? null} />
+        <MiniStat title="Hours" value={formatHours(summary.groomed_minutes)} delta={deltas?.hours ?? null} />
+        <MiniStat
+          title="€/hour"
+          value={rate !== null ? formatMoney(rateValue) : `${summary.eur_per_hour_n}/${minN}`}
+          delta={deltas?.eurPerHour ?? null}
+          thin={rate === null}
+        />
+      </div>
+    </section>
+  )
+}
+
+/** The rent as one of the hero's two figures: what's left to cover, or covered. */
+function RentFigure({ rent }: { rent: RentMonth }) {
+  const line = rentLine(rent)
+  return (
+    <div className={`tw-hero-fig tw-rent${line.covered ? ' tw-rent-covered' : ''}`}>
+      <h3 className="tw-hero-fig-label">{line.month} rent</h3>
+      <p className="tw-hero-fig-value">
+        {line.covered ? (
+          'Covered'
+        ) : (
+          <>
+            {line.rest.replace(/ to go$/, '')} <span className="tw-hero-fig-unit">to go</span>
+          </>
+        )}
+      </p>
+      <div className="tw-milestone-track" aria-hidden>
+        <span className="tw-milestone-fill" style={{ width: `${line.progress * 100}%` }} />
+      </div>
+      <p className="tw-hero-fig-sub">{line.covered ? `${line.main} · ${line.rest}` : line.main}</p>
     </div>
   )
 }
 
 /**
- * Is the rent covered yet? (#229) The month's take-home filling its rent,
+ * Is the rent covered yet? (#229) The month's revenue (without VAT) filling its rent,
  * which is due on the 1st; once covered, what's on top. The guard dog over
  * the card is the one keeping an eye on it. Also on the empty week's card:
  * on a Monday before the first groom, the month's rent still counts.
@@ -230,13 +305,23 @@ export function DayStrip({
 
 // ---------------------------------------------------------------------------
 
-export function RecentCard({ recent, days }: { recent: MetricsPeriodBlock; days: number }) {
+export function RecentCard({
+  recent,
+  days,
+  vatRate,
+}: {
+  recent: MetricsPeriodBlock
+  days: number
+  /** €/hour without the VAT inside prices, like the rest of Home (#269). */
+  vatRate: number
+}) {
   const minN = recent.min_n
-  const cells = sortCoatCells(recent.eur_per_hour)
+  const cells = sortCoatCells(recent.eur_per_hour.map((c) => cellWithoutVat(c, vatRate)))
+  const summary = summaryWithoutVat(recent.summary, vatRate)
   const ready = cells.filter((c) => c.eur_per_hour_inc_tip.value !== null)
   const filling = cells.filter((c) => c.eur_per_hour_inc_tip.value === null)
   const max = Math.max(1, ...ready.map((c) => c.eur_per_hour_inc_tip.value as number))
-  const rate = rateText(recent.summary.eur_per_hour_inc_tip)
+  const rate = rateText(summary.eur_per_hour_inc_tip)
   return (
     <section className="tw-card" aria-label={`Last ${days} days`}>
       <div className="tw-card-head">
@@ -248,7 +333,7 @@ export function RecentCard({ recent, days }: { recent: MetricsPeriodBlock; days:
       <p className="tw-recent-rate">
         <span className="tw-big">{rate ?? '—'}</span>
         <span className="tw-recent-unit">
-          {rate ? ' an hour' : ` needs ${minN} grooms`} · {recent.summary.visit_count}{' '}
+          {rate ? ' an hour, without VAT' : ` needs ${minN} grooms`} · {recent.summary.visit_count}{' '}
           {recent.summary.visit_count === 1 ? 'groom' : 'grooms'}
         </span>
       </p>

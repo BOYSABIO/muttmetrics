@@ -17,12 +17,29 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="MuttMetrics" />
     <title>MuttMetrics</title>
-    <!-- Paper from the first frame, so opening the app never flashes white. -->
+    <!-- Paper from the first frame, so opening the app never flashes white
+         (or, in dark mode, never flashes light). theme.ts keeps it in step. -->
     <style>
       html {
         background: #f3ebdc;
       }
+      html[data-theme='dark'] {
+        background: #17130f;
+      }
     </style>
+    <script>
+      ;(function () {
+        try {
+          var choice = localStorage.getItem('muttmetrics.theme')
+          var dark =
+            choice === 'dark' ||
+            (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        } catch (e) {
+          /* storage blocked: light, as before */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

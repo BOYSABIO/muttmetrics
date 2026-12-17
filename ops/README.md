@@ -32,11 +32,12 @@ Do **not** merge purge+sweep, backup+check, or the metric SQL files into one meg
 | [`backup.py`](./backup.py) | Dump DB (+ additive photo copy) | [`backup.md`](../docs/runbooks/backup.md) |
 | [`backup_check.py`](./backup_check.py) | Staleness check (non-zero if stale) — pair with backup, not a duplicate | same |
 | [`photo_purge.py`](./photo_purge.py) | Delete a client's photo **files (live + backup copy) then rows** (dry run default) | [`photos.md`](../docs/runbooks/photos.md) |
-| [`photo_sweep.py`](./photo_sweep.py) | Orphan **files** under `PHOTO_ROOT` with no DB row (opposite of purge) | same |
+| [`photo_sweep.py`](./photo_sweep.py) | Orphan **files** under `PHOTO_ROOT` with no DB row (opposite of purge); never touches `receipts/` | same |
 | [`backfill_size_band.py`](./backfill_size_band.py) | Recompute `pet.size_band` from `weight_kg` + `species` (#171 / #190) | dry-run default; `--apply` to write |
 | [`client_export.py`](./client_export.py) | Art. 15: export one owner → `data/exports/` (#195) | [`client-requests.md`](../docs/runbooks/client-requests.md) |
 | [`client_erase.py`](./client_erase.py) | Art. 17: anonymise one owner (photos + PII scrub; keep visit facts) (#195) | dry-run default; `--apply`; same runbook |
 | [`deploy.py`](./deploy.py) | Release deploy on the box: `--to vX.Y.Z` → backup → checkout tag → migrate → SPA build → restart → health (#197, #93) | [`release.md`](../docs/runbooks/release.md); `--dry-run` |
+| [`books.py`](./books.py) | Show or change when the books start, whether the bank account is on, the VAT in groom prices; book logged grooms as income (#268, #269) | dry-run default; `--starts-on YYYY-MM-DD`, `--bank on`, `--income-vat 19`, `--book-visits`, `--apply`; [`money.md`](../docs/runbooks/money.md) |
 | [`rent.py`](./rent.py) | Show or set the monthly rent the dashboard measures take-home against (#229). The amount lives only in the box's database | dry-run default; `--set N --from YYYY-MM --apply`; [`analytics.md`](../docs/runbooks/analytics.md) |
 | [`demo_data.py`](./demo_data.py) | Load Syn* fixtures into an **empty** DB (demos, screenshots, Playwright e2e); `--recent` adds ~12 weeks of synthetic visits ending today ([`demo_recent.py`](./demo_recent.py)) so the dashboard shows something now | refuses if any visit exists; CI calls it without `--recent` |
 

@@ -35,6 +35,12 @@ MuttMetrics handles real client-adjacent business data for a dog grooming shop i
 
 Photos are sensitive operational data, not marketing assets by default. Since [#30](https://github.com/BOYSABIO/muttmetrics/issues/30) they are stored as files under `PHOTO_ROOT` (outside the repository) with one metadata row per file in the `photo` table. Operational detail: [`ops-photos.md`](../runbooks/photos.md); design rationale: [ADR-002](./adr/002-photo-storage.md).
 
+### Money records and receipts (0.12.0)
+- Expenses, owner money and corrections (`ledger_entry`), with amounts, VAT, the shop or supplier paid, and a note
+- Receipt files: photos of paper receipts, PDFs, suppliers' e-invoices (`document_file`, filed under a `document` number), under `PHOTO_ROOT/receipts/`
+
+These are the **salon's own business records**, not client data: a receipt names a shop or supplier, not a client. They are kept for the books and never deleted by the app; how long they must be kept is a tax rule (in Germany currently up to 10 years for the books and 8 for receipts; the accountant confirms, [#274](https://github.com/BOYSABIO/muttmetrics/issues/274)). Amounts never go in the repo, issues or release notes. Detail: [`money.md`](../runbooks/money.md).
+
 ## Where the data lives (#93)
 
 | Copy | Where | Who can reach it |
@@ -85,6 +91,7 @@ This is the working product stance until a fuller operational policy exists:
 - Visit rows are business records and may need longer retention
 - Owner contact data should be kept only as long as it supports the salon relationship
 - Photos should have a shorter retention window than visit facts unless there is a clear operational reason to keep them
+- Money records and receipts follow the tax retention rules, never the photo window (see *Money records and receipts* above)
 
 The exact retention periods can be refined later, but the design principle is simple: keep the minimum useful data for the minimum useful time.
 

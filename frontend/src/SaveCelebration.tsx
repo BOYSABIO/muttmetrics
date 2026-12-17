@@ -3,14 +3,17 @@ import { euro } from './money'
 import { haptic, reducedMotion, useCountUp } from './motion'
 import { PixelDog } from './PixelDogs'
 import { play } from './sound'
-import { nextMilestone } from './thisWeekModel'
+import { nextMilestone, withoutVat } from './thisWeekModel'
 import { PawMark } from './ui'
 
 /** What the week looked like once this visit was in it. */
 export type SavedWeek = {
   /** "This week" or "Nov 9–15" when the visit was dated in another week. */
   label: string
-  takeHome: number
+  /** The week's revenue without VAT, this groom included (#269). */
+  revenue: number
+  /** The VAT inside prices (Money settings). */
+  vatRate: number
   grooms: number
   /** All grooms ever logged, for the milestone line; null if unknown. */
   allTimeGrooms: number | null
@@ -26,6 +29,8 @@ type SaveCelebrationProps = {
   price: number
   tip: number
   week: SavedWeek | null
+  /** What the books took in for this groom; null: nothing (e.g. before the books start). */
+  inBooks?: number | null
 }
 
 // Confetti in the brand's colours. Fixed, so it's the same burst every time
@@ -55,7 +60,7 @@ function useAfter(ms: number): boolean {
 }
 
 /**
- * The moment after Save: a stamp, what was logged, and the week's take-home
+ * The moment after Save: a stamp, what was logged, and the week's revenue
  * going up by what this groom earned. The line with role="status" is the
  * announcement ("Saved <pet> · <owner>"); the rest is the reward.
  */
@@ -68,6 +73,7 @@ export function SaveCelebration({
   price,
   tip,
   week,
+  inBooks = null,
 }: SaveCelebrationProps) {
   // Once per save, also in development where effects run twice.
   const announced = useRef(false)
@@ -79,11 +85,14 @@ export function SaveCelebration({
   }, [])
 
   const earned = price + tip
+  // The week's figure is without VAT, so what this groom adds to it is too.
+  const vatRate = week?.vatRate ?? 19
+  const earnedNet = withoutVat(earned, vatRate)
   const counting = useAfter(650)
-  const before = week === null ? 0 : Math.max(0, week.takeHome - earned)
-  const takeHome = useCountUp(
-    week === null ? 0 : counting ? week.takeHome : before,
-    'saved.takeHome',
+  const before = week === null ? 0 : Math.max(0, week.revenue - earnedNet)
+  const revenue = useCountUp(
+    week === null ? 0 : counting ? week.revenue : before,
+    'saved.revenue',
     900,
     before,
   )
@@ -165,18 +174,26 @@ export function SaveCelebration({
             </>
           )}
         </dl>
+        {inBooks !== null && inBooks > 0 && (
+          <p className="saved-books-line">
+            In the books: <strong>+{euro(inBooks)}</strong> revenue, incl.{' '}
+            {euro(Math.round(((inBooks * vatRate) / (100 + vatRate)) * 100) / 100)} VAT · cash
+          </p>
+        )}
       </section>
 
       {week !== null && (
-        <section className="saved-week" aria-label={`${week.label}: take-home`}>
+        <section className="saved-week" aria-label={`${week.label}: revenue`}>
           <PawMark className="saved-week-mark" />
-          <h2 className="saved-week-label">Take-home · {week.label}</h2>
+          <h2 className="saved-week-label">Revenue · {week.label}</h2>
           <p className="saved-week-row">
-            <span className="saved-week-value">{euro(Math.round(takeHome))}</span>
-            {earned > 0 && counting && <span className="saved-week-plus">+{euro(earned)}</span>}
+            <span className="saved-week-value">{euro(Math.round(revenue))}</span>
+            {earnedNet > 0 && counting && (
+              <span className="saved-week-plus">+{euro(Math.round(earnedNet))}</span>
+            )}
           </p>
           <p className="saved-week-sub">
-            {week.grooms} {week.grooms === 1 ? 'groom' : 'grooms'} logged
+            {week.grooms} {week.grooms === 1 ? 'groom' : 'grooms'} logged · without VAT
           </p>
           {milestone !== null && week.allTimeGrooms != null && (
             <div className="saved-milestone">

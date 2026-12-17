@@ -32,6 +32,7 @@ import {
 import { haptic, withTransition } from './motion'
 import { PetAvatar } from './PetAvatar'
 import { SaveCelebration, type SavedWeek } from './SaveCelebration'
+import { withoutVat } from './thisWeekModel'
 import { TimerDial } from './TimerDial'
 import { play } from './sound'
 import { IconPlus, ListSkeleton, SlowOverlay, Toast } from './ui'
@@ -75,14 +76,16 @@ type AfterSaveState = {
   price: number
   tip: number
   week: SavedWeek | null
+  inBooks: number | null
 }
 
 /** The dashboard's default daily cap; only passed along, never shown here. */
 const BUFFER_MINUTES = 240
 
 /**
- * The take-home of the week a visit landed in, for the "saved" screen. Never
- * throws: the visit is already saved, this is only the reward.
+ * The revenue of the week a visit landed in, for the "saved" screen: without
+ * VAT, like Home (#269). Never throws: the visit is already saved, this is
+ * only the reward.
  */
 async function loadSavedWeek(visitDate: string): Promise<SavedWeek | null> {
   try {
@@ -92,7 +95,8 @@ async function loadSavedWeek(visitDate: string): Promise<SavedWeek | null> {
     const data = await fetchMetricsPeriod(start, end, BUFFER_MINUTES)
     return {
       label: start === toISODate(mondayOf(new Date())) ? 'this week' : formatWeekRange(start, end),
-      takeHome: data.summary.revenue_inc_tip,
+      revenue: withoutVat(data.summary.revenue_inc_tip, data.income_vat_rate ?? 19),
+      vatRate: data.income_vat_rate ?? 19,
       grooms: data.summary.visit_count,
       allTimeGrooms: data.all_time?.summary.visit_count ?? null,
     }
@@ -494,6 +498,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
           price,
           tip: tipAmount ?? 0,
           week,
+          inBooks: visit.income_in_books ?? null,
         }
         // The saved screen's own line is the announcement, so the message is
         // cleared in the same step: there is never a second status on screen.
@@ -1021,6 +1026,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
             price={afterSave.price}
             tip={afterSave.tip}
             week={afterSave.week}
+            inBooks={afterSave.inBooks}
           />
 
           {/* Secondary: the same owner often brings a second pet. */}
