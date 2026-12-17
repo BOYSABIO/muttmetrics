@@ -18,7 +18,7 @@ export function ConditionPicker({
   onChange,
   disabled = false,
   id,
-  label = 'Coat condition on arrival (optional)',
+  label = 'Coat condition on arrival',
 }: ConditionPickerProps) {
   return (
     <div className="field">

@@ -5,7 +5,7 @@
 
 import type { CSSProperties } from 'react'
 import type { AllTimeOut, MetricsPeriodBlock, PeriodMoney, PeriodSummary, RentMonth } from './api'
-import { formatShortDate, todayISODate } from './dates'
+import { formatShortDate, parseISODate, todayISODate } from './dates'
 import { useCountUp } from './motion'
 import { PixelDog } from './PixelDogs'
 import { PawMark } from './ui'
@@ -18,7 +18,7 @@ import {
   estimateInsight,
   formatCap,
   formatHours,
-  afterRentLine,
+  afterRent,
   cellWithoutVat,
   formatMoney,
   formatSignedMoney,
@@ -41,23 +41,58 @@ function DeltaTag({ delta, label }: { delta: Delta; label?: string }) {
   )
 }
 
-function MiniStat({
+/** One number in a panel: its name, the number, and one quiet line under it. */
+function Stat({
   title,
   value,
+  unit,
   delta,
-  thin,
+  sub,
+  progress,
+  className,
 }: {
   title: string
   value: string
-  delta: Delta | null
-  thin?: boolean
+  /** Small words after the number: "to go", "to 100". */
+  unit?: string
+  /** ↑ / ↓ against the period before. */
+  delta?: Delta | null
+  /** Or a plain line: "since 2 Mar". */
+  sub?: string | null
+  /** 0–1: a bar under the number. */
+  progress?: number
+  className?: string
 }) {
   return (
-    <article className="tw-stat">
+    <article className={`tw-stat${className ? ` ${className}` : ''}`}>
       <h3 className="tw-stat-title">{title}</h3>
-      <p className={thin ? 'tw-stat-value tw-stat-value-thin' : 'tw-stat-value'}>{value}</p>
-      {delta ? <DeltaTag delta={delta} /> : <span className="tw-delta tw-delta-none">&nbsp;</span>}
+      <p className="tw-stat-value">
+        {value}
+        {unit ? <span className="tw-stat-unit"> {unit}</span> : null}
+      </p>
+      {progress !== undefined ? (
+        <div className="tw-milestone-track" aria-hidden>
+          <span className="tw-milestone-fill" style={{ width: `${progress * 100}%` }} />
+        </div>
+      ) : null}
+      {delta ? <DeltaTag delta={delta} /> : sub ? <p className="tw-stat-sub">{sub}</p> : null}
     </article>
+  )
+}
+
+/** What made the profit: revenue and expenses, as two plain figures. */
+function InOut({ revenue, expenses }: { revenue: number; expenses: number }) {
+  return (
+    <dl className="tw-inout">
+      <div className="tw-inout-fig">
+        <dt>Revenue</dt>
+        <dd>{formatMoney(revenue)}</dd>
+      </div>
+      <div className="tw-inout-fig">
+        <dt>Expenses</dt>
+        <dd>{formatMoney(expenses)}</dd>
+      </div>
+    </dl>
   )
 }
 
@@ -93,7 +128,7 @@ export function HeroCard({
   /** The books for the period before, to compare profit with. */
   previousBooks?: PeriodMoney | null
 }) {
-  const afterRent = mode === 'all' && allTime ? afterRentLine(allTime) : null
+  const rentSince = mode === 'all' && allTime ? afterRent(allTime) : null
   const deltas = mode === 'all' ? null : summaryDeltas(summary, previous)
   const tips = summary.revenue_inc_tip - summary.revenue_ex_tip
   const rate = rateText(summary.eur_per_hour_inc_tip)
@@ -119,107 +154,114 @@ export function HeroCard({
   const value = useCountUp(headline, 'hero.headline')
   const grooms = useCountUp(summary.visit_count, 'hero.grooms')
   const rateValue = useCountUp(summary.eur_per_hour_inc_tip.value ?? 0, 'hero.rate')
+  const rentNow = mode !== 'all' && rent ? rentLine(rent) : null
   return (
     <section className="tw-headlines" aria-label={aria}>
       {/* The wrapper only gives the guard dog an edge to look over: he keeps
           an eye on the money from behind the card. */}
       <div className="tw-hero-wrap">
         <PixelDog who="guard" peek className="tw-hero-guard" />
-        <div className="tw-card tw-hero">
+        <div className={`tw-card tw-hero${profitLed ? ' tw-hero-books' : ''}`}>
           <PawMark className="tw-hero-mark" />
-          <h2 className="tw-label">
-            {profitLed ? 'Profit' : 'Revenue'}
-            {mode === 'all' && profitLed ? ` since ${formatShortDate(books.books_start)}` : ''}
-          </h2>
-          <div className="tw-hero-row">
+          <div className="tw-hero-main">
+            <div className="tw-hero-head">
+              <h2 className="tw-label">
+                {profitLed ? 'Profit' : 'Revenue'}
+                {mode === 'all' && profitLed ? ` since ${formatShortDate(books.books_start)}` : ''}
+              </h2>
+              {/* Said once, for every amount on Home. */}
+              <p className="tw-hero-vat">without VAT</p>
+            </div>
             <p className={headline < 0 ? 'tw-hero-value tw-hero-value-loss' : 'tw-hero-value'}>
               {formatSignedMoney(value)}
             </p>
             {headlineDelta ? (
               <p className="tw-hero-compare">
-                <DeltaTag delta={headlineDelta} label={comparisonLabel(mode as 'week' | 'month', partial)} />
+                <DeltaTag
+                  delta={headlineDelta}
+                  label={comparisonLabel(mode as 'week' | 'month', partial)}
+                />
               </p>
             ) : null}
-          </div>
-          <p className="tw-hero-sub">
-            {profitLed ? (
-              <>
-                {formatMoney(Number(books.totals.income_net))} revenue −{' '}
-                {formatMoney(Number(books.totals.expenses_net))} expenses, without VAT
-              </>
-            ) : (
-              <>without VAT{tips > 0 ? `, incl. ${formatMoney(tips)} tips` : ', tips included'}</>
-            )}
-          </p>
-          {/* What the business has, and the rent: side by side, as equals. */}
-          <div className="tw-hero-split">
-            {inBooks ? (
-              <div className="tw-hero-fig">
-                <h3 className="tw-hero-fig-label">In the business</h3>
-                <p className="tw-hero-fig-value">{formatMoney(Number(books.totals.cash_box))}</p>
-                <p className="tw-hero-fig-sub">
-                  cash box{mode === 'all' || books.end >= todayISODate() ? '' : ` on ${formatShortDate(books.end)}`}
-                </p>
-              </div>
-            ) : null}
-            {mode !== 'all' && rent ? <RentFigure rent={rent} /> : null}
-            {milestone ? (
-              <div className="tw-hero-fig">
-                <h3 className="tw-hero-fig-label">Next milestone</h3>
-                <p className="tw-hero-fig-value">
-                  {milestone.toGo} <span className="tw-hero-fig-unit">to {milestone.next}</span>
-                </p>
-                <div className="tw-milestone-track" aria-hidden>
-                  <span className="tw-milestone-fill" style={{ width: `${milestone.progress * 100}%` }} />
-                </div>
-              </div>
+            {!profitLed && tips > 0 ? (
+              <p className="tw-hero-sub">incl. {formatMoney(tips)} tips</p>
             ) : null}
           </div>
-          {afterRent !== null ? <p className="tw-milestone-text tw-rent-after">{afterRent}</p> : null}
+          {/* What made the number. */}
+          {profitLed ? (
+            <InOut
+              revenue={Number(books.totals.income_net)}
+              expenses={Number(books.totals.expenses_net)}
+            />
+          ) : null}
         </div>
       </div>
-      {/* The work behind the number: quiet, on the page, not in the card. */}
-      <div className={`tw-stats-row${profitLed ? ' tw-stats-row-4' : ''}`}>
-        {profitLed ? (
-          <MiniStat
-            title="Revenue"
-            value={formatMoney(summary.revenue_inc_tip)}
-            delta={deltas?.takeHome ?? null}
+      <div className="tw-panels">
+        {/* The work behind the number, against the period before. */}
+        <div className="tw-panel">
+          <Stat title="Grooms" value={String(Math.round(grooms))} delta={deltas?.grooms} />
+          <Stat
+            title="Hours"
+            value={formatHours(summary.groomed_minutes)}
+            delta={deltas?.hours}
           />
-        ) : null}
-        <MiniStat title="Grooms" value={String(Math.round(grooms))} delta={deltas?.grooms ?? null} />
-        <MiniStat title="Hours" value={formatHours(summary.groomed_minutes)} delta={deltas?.hours ?? null} />
-        <MiniStat
-          title="€/hour"
-          value={rate !== null ? formatMoney(rateValue) : `${summary.eur_per_hour_n}/${minN}`}
-          delta={deltas?.eurPerHour ?? null}
-          thin={rate === null}
-        />
+          <Stat
+            title="€/hour"
+            value={rate !== null ? formatMoney(rateValue) : '—'}
+            delta={rate !== null ? deltas?.eurPerHour : null}
+            sub={rate === null ? `after ${minN} grooms` : null}
+          />
+        </div>
+        {/* Where things stand, whatever the period: the cash, the rent, and the
+            hours groomed since day one (they count towards the master title). */}
+        <div className="tw-panel">
+          {inBooks ? (
+            <Stat
+              title="Cash box"
+              value={formatSignedMoney(Number(books.totals.cash_box))}
+              sub={
+                mode !== 'all' && books.end < todayISODate()
+                  ? `on ${formatShortDate(books.end)}`
+                  : 'in the box now'
+              }
+            />
+          ) : null}
+          {rent && rentNow ? (
+            <Stat
+              className={`tw-rent${rentNow.covered ? ' tw-rent-covered' : ''}`}
+              title={`${parseISODate(rent.month_start).toLocaleDateString(undefined, { month: 'short' })} rent`}
+              value={rentNow.covered ? 'Covered' : rentNow.rest.replace(/ to go$/, '')}
+              unit={rentNow.covered ? undefined : 'to go'}
+              progress={rentNow.progress}
+              sub={rentNow.covered ? rentNow.rest : `of ${formatMoney(rent.rent)}`}
+            />
+          ) : null}
+          {milestone ? (
+            <Stat
+              title="Milestone"
+              value={String(milestone.toGo)}
+              unit={`to ${milestone.next}`}
+              progress={milestone.progress}
+              sub="grooms"
+            />
+          ) : null}
+          {rentSince ? (
+            <Stat
+              title="After rent"
+              value={formatMoney(Math.abs(rentSince.after))}
+              sub={`${rentSince.after >= 0 ? 'left' : 'to cover'} since ${rentSince.since}`}
+            />
+          ) : null}
+          {mode !== 'all' && allTime ? (
+            <Stat
+              title="Total hours"
+              value={formatHours(allTime.summary.groomed_minutes)}
+              sub={`since ${formatShortDate(allTime.first_visit_date)}`}
+            />
+          ) : null}
+        </div>
       </div>
     </section>
-  )
-}
-
-/** The rent as one of the hero's two figures: what's left to cover, or covered. */
-function RentFigure({ rent }: { rent: RentMonth }) {
-  const line = rentLine(rent)
-  return (
-    <div className={`tw-hero-fig tw-rent${line.covered ? ' tw-rent-covered' : ''}`}>
-      <h3 className="tw-hero-fig-label">{line.month} rent</h3>
-      <p className="tw-hero-fig-value">
-        {line.covered ? (
-          'Covered'
-        ) : (
-          <>
-            {line.rest.replace(/ to go$/, '')} <span className="tw-hero-fig-unit">to go</span>
-          </>
-        )}
-      </p>
-      <div className="tw-milestone-track" aria-hidden>
-        <span className="tw-milestone-fill" style={{ width: `${line.progress * 100}%` }} />
-      </div>
-      <p className="tw-hero-fig-sub">{line.covered ? `${line.main} · ${line.rest}` : line.main}</p>
-    </div>
   )
 }
 
@@ -323,25 +365,16 @@ export function RecentCard({
   const max = Math.max(1, ...ready.map((c) => c.eur_per_hour_inc_tip.value as number))
   const rate = rateText(summary.eur_per_hour_inc_tip)
   return (
-    <section className="tw-card" aria-label={`Last ${days} days`}>
+    <section className="tw-card" aria-label="Euro per hour by coat">
       <div className="tw-card-head">
-        <h2 className="tw-label">Last {days} days</h2>
-        <span className="tw-card-note">
-          {formatShortDate(recent.start)} – {formatShortDate(recent.end)}
-        </span>
+        <h2 className="tw-label">€ / hour by coat</h2>
+        <span className="tw-card-note">last {days} days</span>
       </div>
-      <p className="tw-recent-rate">
-        <span className="tw-big">{rate ?? '—'}</span>
-        <span className="tw-recent-unit">
-          {rate ? ' an hour, without VAT' : ` needs ${minN} grooms`} · {recent.summary.visit_count}{' '}
-          {recent.summary.visit_count === 1 ? 'groom' : 'grooms'}
-        </span>
-      </p>
       {cells.length > 0 && (
         <>
           <p className="tw-insight">{coatInsight(cells, minN, days)}</p>
           {ready.length > 0 && (
-            <ul className="tw-coat-list" aria-label="Euro per hour by coat">
+            <ul className="tw-coat-list">
               {ready.map((c) => {
                 const v = c.eur_per_hour_inc_tip.value as number
                 return (
@@ -359,18 +392,17 @@ export function RecentCard({
               })}
             </ul>
           )}
-          {filling.length > 0 && (
-            <p className="tw-filling">
-              <span className="tw-filling-title">Filling up:</span>{' '}
-              {filling.map((c) => (
-                <span key={`${c.condition_score}-${c.shaved_down}`} className="tw-chip">
-                  {coatLabel(c.condition_score, c.shaved_down)} {c.n}/{minN}
-                </span>
-              ))}
-            </p>
-          )}
         </>
       )}
+      <p className="tw-recent-foot">
+        {rate !== null ? `Average ${rate}` : `The average needs ${minN} grooms`} ·{' '}
+        {recent.summary.visit_count} {recent.summary.visit_count === 1 ? 'groom' : 'grooms'}
+        {filling.length > 0
+          ? ` · still filling up: ${filling
+              .map((f) => `${coatLabel(f.condition_score, f.shaved_down)} ${f.n}/${minN}`)
+              .join(', ')}`
+          : ''}
+      </p>
     </section>
   )
 }
@@ -473,9 +505,6 @@ export function AllTimeLink({
       </span>
       <span className="tw-alltime-link-go">
         All time <span aria-hidden>→</span>
-      </span>
-      <span className="tw-alltime-link-track" aria-hidden>
-        <span className="tw-milestone-fill" style={{ width: `${m.progress * 100}%` }} />
       </span>
     </button>
   )

@@ -10,6 +10,35 @@ Do **not** put client names, phone numbers, prices, or salon counts in this file
 
 ## [Unreleased]
 
+A calmer Home and Money, and dark mode put right. Screens only: no migration, nothing about how money is booked or counted changes.
+
+### Changed
+
+- **Home, top to bottom:** the green card is profit and what made it, *Revenue* and *Expenses* as two figures (beside the number on a computer, under it on a phone). Under it two panels of three: *Grooms · Hours · €/hour* against the period before, and where things stand: *Cash box*, the month's rent and **Total hours** groomed since day one. Then the days beside **€ / hour by coat**, and *All time* and *Timing* as two quiet lines
+- Every number shows once and has one name: *without VAT* is on the profit label, *In the business* is called **Cash box** like on Money, the 90-day average is the coat card's last line. A €/hour that needs more grooms shows *—* and *after 5 grooms* instead of *4/5*
+- In the month view a week's bar is no longer red because of one long day; the corner still counts the days over the cap
+- **One heading per screen:** the salon's name and *MuttMetrics* are a small label at the top (on a phone right over the page's title, with no line between), so *This week* or *Money* is the only heading
+- **Forms are lists, not stacks of boxes** (New visit, Edit visit, Expense, Owner money, Count the cash): fields that belong together are one list, the name on the left and its value on the right, a hairline between rows. New visit's last step is three short lists (the groom, the money, the coat) and the photo; on a computer it fits one screen. Fields and chips have a soft edge instead of the ink outline, and a chip no longer has a second checkbox drawn inside it
+- **Where to type is visible:** a typed value sits in a faint well on the right of its row (*0.00*, *optional*), which lights up while typing. On a computer New visit's last step is two columns that each stack on their own
+- **Dropdowns** open as a panel in the app's own look on a computer (rounded, roomy rows, a tick on the chosen one); phones keep their own picker. Where the browser draws the list itself, it's readable in dark mode (it was cream on white)
+- **The amount leads a money form:** big and centred on a line, the details as a list under it
+- **Count the cash, set up once:** the first time asks one question first (*was there cash in the box when the books started?*, *It was empty* by default), then the count. After that it's only ever the count, and the form says when it was last done. Money's cash box shows *counted today / 3 days ago*, and *not counted for 9 days* in red once it's been over a week
+- **New visit asks for less:** the date is one line (*Thu 17 Dec (today)*, with *Change*) instead of a box; *Paid with* is gone until the card reader is on (there was only *Cash* to pick); labels no longer say *(optional)*
+- Edit visit says *Estimated 60–90 min when it was logged · 27 days since the visit before* instead of *P50 / P90*
+- **Money:** *Revenue · Expenses · Profit* for the period, then *Cash box* (when it was last counted) and *VAT to pay* as their own pair. *Count* is no longer a link beside the cash box: counting is in **＋ New**
+- **One filter row:** search, wide, with one *Show* list beside it (it now also holds *Receipt to follow*). Categories appear when it shows *Expenses*
+- **The entries are one panel** on a phone too, like the client list, under a line per day (*Today*, *Wed 16 Dec*), so titles and amounts get the full width. A groom's second line only appears for a tip or a card payment; a self-made receipt is tagged just that, with the reason in its details
+- *Attach receipt* is the green button only while a receipt is awaited
+- **＋ New:** *New visit* first, then the three money entries as a group, each with its colour: green for a groom, red for an expense, blue for owner money, mustard for the count. Drawn icons here and in the bottom bar instead of text symbols
+
+### Fixed
+
+- **Christmas snow was brown in dark mode**, in the air, on the cards and in the confetti: it used the page's own paper colours. It's white in both now
+- Dark mode: the chosen *Week / Month / All* was cream on yellow, and green amounts and links were too dark to read
+- The shine that crosses the green card once stayed on it as a pale band
+- Count the cash: the *What might explain it?* box was unstyled (grey-blue), and *Say what the difference was* stayed on screen after it was answered
+- *Ok coats* is *OK coats*; the little arrow on dropdowns was drawn in two halves with a gap; cards on Home had their shadow cut off on the right; the line over the client list ran past the edge on a phone
+
 ## [0.12.0] — 2026-12-17
 
 **Money**, the books ([#267](https://github.com/BOYSABIO/muttmetrics/issues/267), [#268](https://github.com/BOYSABIO/muttmetrics/issues/268), [#269](https://github.com/BOYSABIO/muttmetrics/issues/269)): every groom books its own income, expenses come with numbered receipts and VAT, owner money and the cash box are tracked, and corrections never rewrite anything. On a phone the main places and a **＋** move to a bottom bar. **One migration** (run by the deploy). **On the box, after deploying:** book the grooms already logged and check the start of the books with `ops/books.py` (below).

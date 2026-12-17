@@ -12,6 +12,7 @@
   --accent: #0f6e56;
   --accent-press: #0b5946;
   --accent-soft: #e9f4ef;
+  --accent-ink: var(--accent); /* the accent as text; lighter in the dark */
   --danger: #b42318;
   --warn: #b45309;
   --radius: 12px;

@@ -66,6 +66,68 @@ export function IconClose(props: IconProps) {
   )
 }
 
+export function IconSearch(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5L20.5 20.5" />
+    </Svg>
+  )
+}
+
+export function IconHome(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z" />
+    </Svg>
+  )
+}
+
+export function IconClients(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6" />
+    </Svg>
+  )
+}
+
+export function IconEuro(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M18 6.5A7 7 0 1 0 18 17.5M4 10.5h9M4 13.5h9" />
+    </Svg>
+  )
+}
+
+export function IconScissors(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="6" cy="6.5" r="2.5" />
+      <circle cx="6" cy="17.5" r="2.5" />
+      <path d="M8 8l12 9.5M8 16L20 6.5" />
+    </Svg>
+  )
+}
+
+export function IconSwap(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 8.5h15l-4-4M20 15.5H5l4 4" />
+    </Svg>
+  )
+}
+
+/** Coins in a stack: the cash count. */
+export function IconCoins(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <ellipse cx="12" cy="6" rx="7" ry="3" />
+      <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+    </Svg>
+  )
+}
+
 /** The paw from the app icon, as a filled mark. */
 export function PawMark({ className }: { className?: string }) {
   return (

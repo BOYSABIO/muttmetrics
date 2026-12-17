@@ -38,7 +38,8 @@ main.app-home {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding-bottom: 0.75rem;
+  min-height: 2.75rem;
+  padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--line);
 }
 
@@ -56,10 +57,11 @@ main.app-home {
 
 /* Business name on top, product name small underneath. */
 .brand-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.05;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.45rem;
+  line-height: 1.2;
   min-width: 0;
 }
 
@@ -71,7 +73,6 @@ main.app-home {
 }
 
 .brand-sub {
-  margin-top: 0.15rem;
   font-size: 0.65rem;
   font-weight: 650;
   letter-spacing: 0.14em;
@@ -144,7 +145,7 @@ main.app-home {
 
 .header-back:hover:not(:disabled) {
   border-color: transparent;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .search-bar {
@@ -428,11 +429,12 @@ select,
   background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%),
     linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%);
   background-position:
-    calc(100% - 1.1rem) 50%,
-    calc(100% - 0.7rem) 50%;
+    calc(100% - 18px) 50%,
+    calc(100% - 12px) 50%;
+  /* Whole pixels, so the two halves of the arrow meet. */
   background-size:
-    0.35rem 0.35rem,
-    0.35rem 0.35rem;
+    6px 6px,
+    6px 6px;
   background-repeat: no-repeat;
   padding-right: 2rem;
 }
@@ -1027,7 +1029,7 @@ button.linkish {
 
 button.linkish:hover:not(:disabled) {
   border-color: transparent;
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: underline;
 }
 
@@ -1120,7 +1122,7 @@ button.linkish:hover:not(:disabled) {
 }
 
 .dir-visit-row:hover:not(:disabled) .dir-visit-edit {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .dir-visit-row:disabled {
@@ -1209,10 +1211,9 @@ main.app-home:has(.profile-panel) .fab {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding-bottom: 5.5rem;
+  padding-bottom: 1rem;
   min-width: 0;
   max-width: 100%;
-  overflow-x: clip;
   width: 100%;
 }
 
@@ -1427,7 +1428,7 @@ main.app-home:has(.profile-panel) .fab {
 
 .week-nav-today:hover:not(:disabled) {
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .this-week-empty {
@@ -1659,7 +1660,7 @@ main.app-capture:has(.capture-visit) {
 }
 
 .timer-running .timer-state {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .timer-running .timer-state::before {
@@ -1756,7 +1757,7 @@ main.app-capture:has(.capture-visit) {
 /* Breed picker: the "Add … as a breed" row reads as an action, not a breed. */
 .breed-picker-option.breed-picker-add {
   border-top: 1px dashed var(--line);
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 650;
 }
 
@@ -1803,7 +1804,7 @@ main.app-capture:has(.capture-visit) {
 }
 
 .basics-count-done {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .profile-summary {

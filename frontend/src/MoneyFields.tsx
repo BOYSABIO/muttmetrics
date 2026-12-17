@@ -22,7 +22,7 @@ export function MoneyFields({ idPrefix, value, onChange, disabled, listFrom = nu
   const warning = moneyWarning(value)
 
   return (
-    <div className="money-fields">
+    <div className="money-fields rows">
       <div className="field">
         <label htmlFor={id('final_price')}>Price for the groom (€)</label>
         <p className="field-note" id={id('final_price_note')}>
@@ -32,6 +32,7 @@ export function MoneyFields({ idPrefix, value, onChange, disabled, listFrom = nu
         <input
           id={id('final_price')}
           type="number"
+          placeholder="0.00"
           inputMode="decimal"
           min={0}
           step="0.01"
@@ -50,6 +51,7 @@ export function MoneyFields({ idPrefix, value, onChange, disabled, listFrom = nu
         <input
           id={id('tip')}
           type="number"
+          placeholder="0.00"
           inputMode="decimal"
           min={0}
           step="0.01"
@@ -62,29 +64,9 @@ export function MoneyFields({ idPrefix, value, onChange, disabled, listFrom = nu
 
       {total !== null && <p className="money-total">{total}</p>}
 
-      {/* Everything is cash for now; Card switches on with the card reader
-          (business account), so it's shown but can't be picked yet. */}
-      <div className="field">
-        <span className="field-label" id={id('paid_with_label')}>
-          Paid with
-        </span>
-        <div
-          className="books-segmented paid-with"
-          role="radiogroup"
-          aria-labelledby={id('paid_with_label')}
-        >
-          <label className="is-on">
-            <input type="radio" name={id('paid_with')} checked readOnly disabled={disabled} />
-            Cash
-          </label>
-          <label className="is-disabled">
-            <input type="radio" name={id('paid_with')} checked={false} readOnly disabled />
-            Card
-          </label>
-        </div>
-        <p className="field-note">Card comes with the card reader.</p>
-      </div>
-
+      {/* Everything is cash until the card reader is on (the business account):
+          with nothing to choose, there's no "Paid with" to show. It comes back
+          with the reader. */}
       <label className="checkbox-row" htmlFor={id('price_changed')}>
         <input
           id={id('price_changed')}
@@ -105,6 +87,7 @@ export function MoneyFields({ idPrefix, value, onChange, disabled, listFrom = nu
           <input
             id={id('quoted_price')}
             type="number"
+            placeholder="0.00"
             inputMode="decimal"
             min={0}
             step="0.01"

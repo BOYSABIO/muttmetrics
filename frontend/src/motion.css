@@ -192,6 +192,8 @@
     transparent 65%
   );
   background-size: 250% 100%;
+  /* One band, not a tiled one: repeated, a copy stayed on the card for good. */
+  background-repeat: no-repeat;
   background-position: 120% 0;
   animation: mm-sheen 1.4s var(--ease-in-out) 0.5s both;
   pointer-events: none;

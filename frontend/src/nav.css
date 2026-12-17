@@ -25,6 +25,15 @@ main.app-home {
     display: none;
   }
 
+  /* So the header is only the brand: a label right over the page's title,
+     with no rule between them. */
+  .home-shell .app-header-home {
+    min-height: 0;
+    margin-bottom: 0.2rem;
+    padding: 0.35rem 0 0;
+    border-bottom: none;
+  }
+
   .bottom-bar {
     position: fixed;
     inset: auto 0 0;
@@ -127,8 +136,8 @@ main.app-home {
   bottom: calc(var(--nav-space, 0px) + 0.75rem);
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.6rem;
+  gap: 0;
+  padding: 0.4rem;
   border: var(--edge);
   border-radius: var(--radius);
   background: var(--surface);
@@ -143,19 +152,54 @@ main.app-home {
   width: 100%;
   min-height: 3.6rem;
   padding: 0.55rem 0.75rem;
-  border: 1.5px solid var(--line);
+  border: none;
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: transparent;
   box-shadow: none;
   color: var(--ink);
   text-align: left;
   font-weight: 400;
 }
 
+/* The groom is the everyday one; the money entries follow as a group. Each
+   has its colour: green for a groom, red for money out, blue for the owner's
+   own money, mustard for the count. */
+.quick-add-visit .quick-add-icon {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.quick-add-expense .quick-add-icon {
+  background: var(--clay);
+  color: var(--on-accent);
+}
+
+.quick-add-owner .quick-add-icon {
+  background: var(--sky);
+  color: var(--on-accent);
+}
+
+/* The lighter dark-mode red and blue carry dark ink better than cream. */
+:root[data-theme='dark'] .quick-add-expense .quick-add-icon,
+:root[data-theme='dark'] .quick-add-owner .quick-add-icon {
+  color: var(--on-sun);
+}
+
+.quick-add-expense {
+  position: relative;
+  margin-top: 0.6rem;
+}
+
+.quick-add-expense::before {
+  content: '';
+  position: absolute;
+  inset: -0.35rem 0.5rem auto;
+  border-top: 1px solid var(--line);
+}
+
 .quick-add-item:hover,
 .quick-add-item:focus-visible {
-  border-color: var(--outline);
-  background: var(--field);
+  background: var(--sun-soft);
 }
 
 .quick-add-icon {

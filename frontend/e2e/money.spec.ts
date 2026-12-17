@@ -77,14 +77,15 @@ test('money: no receipt makes a self-made receipt, saved without VAT', async ({ 
   await page.getByLabel('Their full name and address').fill('E2E Car Park Ltd, Example Street 1')
   await page.getByRole('button', { name: /Save expense/ }).click()
   await expect(page.getByRole('alert')).toContainText('what it was for')
-  await page.getByLabel(/What was it for/).fill('Parking at the supplier')
+  await form.getByLabel('What for').fill('Parking at the supplier')
   await page.getByRole('button', { name: /Save expense/ }).click()
 
   await expect(page.getByRole('status')).toContainText('Expense saved', { timeout: 15_000 })
   await page.getByRole('button', { name: 'Done' }).click()
   const row = page.locator('.books-row-expense', { hasText: 'E2E Car Park' })
-  await expect(row).toContainText('Self-made receipt (shop gave none)')
+  await expect(row).toContainText('Self-made receipt')
   await row.click()
+  await expect(page.locator('.books-sheet')).toContainText('Self-made receipt (shop gave none)')
   await expect(page.locator('.books-sheet')).toContainText('E2E Car Park Ltd, Example Street 1')
   await expect(page.locator('.books-sheet')).toContainText('Saved without VAT')
 })
@@ -152,9 +153,14 @@ test('money: count the cash, and say what the difference was', async ({ page }) 
   await page.getByRole('button', { name: 'Money', exact: true }).click()
   await addFromNew(page, /Count the cash/)
 
-  // One screen: the first time it also asks for the starting cash (blank: the box was empty).
-  await expect(page.getByRole('heading', { name: 'Count the cash' })).toBeVisible()
+  // The first time, one question before the count: was there cash when the
+  // books started? ("It was empty" is the usual answer, and the default.)
+  await expect(page.getByRole('heading', { name: 'Set up the cash box' })).toBeVisible()
+  await page.locator('.books-segmented').getByText('There was cash').click()
   await expect(page.getByLabel('Starting cash')).toBeVisible()
+  await page.locator('.books-segmented').getByText('It was empty').click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Count the cash' })).toBeVisible()
   await expect(page.locator('.books-compare')).toContainText('The books expect')
   await page.getByLabel('In the box now').fill('0')
   await expect(page.locator('.books-compare')).toContainText('less in the box')
@@ -168,8 +174,33 @@ test('money: count the cash, and say what the difference was', async ({ page }) 
   await expect(page.locator('.money-done')).toContainText('Booked as money you took out')
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.books-fig-cash')).toContainText('€0.00', { timeout: 15_000 })
-  await expect(page.locator('.books-fig-cash')).toContainText('Count')
-  await expect(page.locator('.books-strip-note')).toContainText('cash counted')
+  // Counting is in ＋ New and nowhere else: the figure carries no button.
+  await expect(page.locator('.books-fig-cash button')).toHaveCount(0)
+  await expect(page.locator('.books-fig-cash')).toContainText('counted today')
+
+  // From now on it's only counted: no setup step, and the form says when it was last done.
+  await addFromNew(page, /Count the cash/)
+  await expect(page.getByRole('heading', { name: 'Count the cash' })).toBeVisible()
+  await expect(page.locator('.books-form-sub')).toContainText('Last counted')
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+})
+
+test('money: categories come with expenses, and receipts to follow are in Show', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Money', exact: true }).click()
+  await page.getByRole('button', { name: 'Month', exact: true }).click()
+  const category = page.getByLabel('Filter by category')
+  await expect(category).toHaveCount(0)
+  await page.getByLabel('Show').selectOption({ label: 'Expenses' })
+  await category.selectOption({ label: 'Vehicle' })
+  await expect(page.locator('.books-row', { hasText: 'E2E Car Park' })).toBeVisible()
+  await expect(page.locator('.books-row', { hasText: 'E2E Own Money Shop' })).toHaveCount(0)
+
+  // The other way round: the one waiting for its receipt, whatever its category.
+  await page.getByLabel('Show').selectOption({ label: 'Receipt to follow' })
+  await expect(category).toHaveCount(0)
+  await expect(page.locator('.books-row', { hasText: 'E2E Own Money Shop' })).toBeVisible()
+  await expect(page.locator('.books-row', { hasText: 'E2E Car Park' })).toHaveCount(0)
 })
 
 test('money: week, month and all time, like Home', async ({ page }) => {

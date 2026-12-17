@@ -18,10 +18,10 @@ import {
   SELF_MADE_REASONS,
   VAT_RATES,
   amountOf,
-  dayLabel,
   euroCents,
   vatPreview,
 } from './booksModel'
+import { DateLine } from './MoneyForm'
 
 type Line = { amount: string; rate: VatRate; printedVat: string | null }
 
@@ -99,7 +99,6 @@ export function ExpenseForm({
   const [vatOpen, setVatOpen] = useState(false)
   const [vatTouched, setVatTouched] = useState(prefill !== null)
   const [happenedOn, setHappenedOn] = useState(prefill?.happenedOn ?? setup.today)
-  const [dateOpen, setDateOpen] = useState(prefill?.happenedOn != null && prefill.happenedOn !== setup.today)
   const [categoryId, setCategoryId] = useState<number | null>(prefill?.categoryId ?? null)
   const [counterparty, setCounterparty] = useState(prefill?.counterparty ?? '')
   const [address, setAddress] = useState(prefill?.counterpartyAddress ?? '')
@@ -137,7 +136,6 @@ export function ExpenseForm({
   }, 0)
   const split = lines.length > 1
   const accounts: MoneyAccount[] = setup.bank_enabled ? ['cash', 'bank', 'owner'] : ['cash', 'owner']
-  const thisYear = Number(setup.today.slice(0, 4))
 
   const known = useMemo(
     () => new Map(counterparties.map((c) => [c.name.toLowerCase(), c])),
@@ -521,17 +519,15 @@ export function ExpenseForm({
       </div>
 
       {/* What, who, how, when --------------------------------------------------------- */}
-      <div className="books-block">
+      <div className="rows">
         <div className="field">
-          <label htmlFor="expense_note">
-            What was it for?{!selfMade && <span className="books-muted"> (optional)</span>}
-          </label>
+          <label htmlFor="expense_note">What for</label>
           <input
             id="expense_note"
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. shampoo, clipper blades, December rent"
+            placeholder={selfMade ? 'e.g. parking at the supplier' : 'optional'}
             disabled={busy}
           />
         </div>
@@ -622,32 +618,16 @@ export function ExpenseForm({
           )}
         </div>
 
-        <div className="field">
-          {dateOpen ? (
-            <>
-              <label htmlFor="expense_date">Date on the receipt</label>
-              <input
-                id="expense_date"
-                type="date"
-                value={happenedOn}
-                min={setup.starts_on}
-                max={setup.today}
-                onChange={(e) => setHappenedOn(e.target.value)}
-                disabled={busy}
-              />
-            </>
-          ) : (
-            <p className="books-date-line">
-              <span className="field-label">Date</span>{' '}
-              {dayLabel(happenedOn, thisYear)}
-              {happenedOn === setup.today && <span className="books-muted"> (today)</span>}
-              {' · '}
-              <button type="button" className="linkish" onClick={() => setDateOpen(true)} disabled={busy}>
-                Change
-              </button>
-            </p>
-          )}
-        </div>
+        <DateLine
+          id="expense_date"
+          label="Date"
+          value={happenedOn}
+          onChange={setHappenedOn}
+          min={setup.starts_on}
+          max={setup.today}
+          today={setup.today}
+          disabled={busy}
+        />
       </div>
 
       {problem !== '' && (

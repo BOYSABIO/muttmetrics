@@ -51,6 +51,7 @@ import { PhotoPicker } from './PhotoPicker'
 import { ConditionPicker } from './ConditionPicker'
 import { PageBack } from './PageBack'
 import { MoneyFields } from './MoneyFields'
+import { DateLine } from './MoneyForm'
 import { parseMoney, quoteToSave, type Money } from './money'
 
 function floorMinutes(ms: number): number {
@@ -1135,7 +1136,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
           <div className="wizard-body">
           {visitStep === 1 && (
             <PhotoPicker
-              label="Before photo (optional)"
+              label="Before photo"
               inputId="intake-photo"
               file={intakeFile}
               onPick={setIntakeFile}
@@ -1185,101 +1186,115 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
 
           {visitStep === 3 && (
             <div className="visit-details">
-              <div className="field">
-                <label htmlFor="visit_date">Visit date</label>
-                <input
-                  id="visit_date"
-                  type="date"
-                  value={visitDate}
-                  onChange={(e) => setVisitDate(e.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="service_id">Service</label>
-                <select
-                  id="service_id"
-                  value={serviceId}
-                  onChange={(e) => setServiceId(e.target.value)}
-                  disabled={isBusy || services.length === 0}
-                >
-                  <option value="">Select package…</option>
-                  {services.map((s) => (
-                    <option key={s.service_id} value={String(s.service_id)}>
-                      {s.name_en ?? s.slug ?? `Service ${s.service_id}`}
-                      {s.base_minutes != null ? ` (~${s.base_minutes} min)` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {addOns.length > 0 && (
-                <div className="field">
-                  <label id="add_ons_label">Add-ons (optional)</label>
-                  <div
-                    className="chip-row"
-                    role="group"
-                    aria-labelledby="add_ons_label"
-                  >
-                    {addOns.map((a) => {
-                      const on = addOnIds.includes(a.add_on_id)
-                      return (
-                        <label
-                          key={a.add_on_id}
-                          className={`chip ${on ? 'chip-on' : ''}`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            disabled={isBusy}
-                            onChange={() => toggleAddOn(a.add_on_id)}
-                          />
-                          {a.name_en ?? a.slug}
-                        </label>
-                      )
-                    })}
+              {/* Three short lists (the groom, the money, the coat) and the
+                  photo, instead of one long form. On a computer they are two
+                  columns that stack on their own; on a phone the columns
+                  dissolve and `order` puts them back in entry order. */}
+              <div className="visit-col">
+                <div className="rows visit-groom">
+                  {/* Today, as one line, until it's changed: nearly every groom is
+                      logged the day it happens. */}
+                  <DateLine
+                    id="visit_date"
+                    label="Date"
+                    value={visitDate}
+                    onChange={setVisitDate}
+                    min="2000-01-01"
+                    max={todayISODate()}
+                    today={todayISODate()}
+                    disabled={isBusy}
+                  />
+                  <div className="field">
+                    <label htmlFor="service_id">Service</label>
+                    <select
+                      id="service_id"
+                      value={serviceId}
+                      onChange={(e) => setServiceId(e.target.value)}
+                      disabled={isBusy || services.length === 0}
+                    >
+                      <option value="">Select package…</option>
+                      {services.map((s) => (
+                        <option key={s.service_id} value={String(s.service_id)}>
+                          {s.name_en ?? s.slug ?? `Service ${s.service_id}`}
+                          {s.base_minutes != null ? ` (~${s.base_minutes} min)` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {addOns.length > 0 && (
+                    <div className="field">
+                      <label id="add_ons_label">Add-ons</label>
+                      <div
+                        className="chip-row"
+                        role="group"
+                        aria-labelledby="add_ons_label"
+                      >
+                        {addOns.map((a) => {
+                          const on = addOnIds.includes(a.add_on_id)
+                          return (
+                            <label
+                              key={a.add_on_id}
+                              className={`chip ${on ? 'chip-on' : ''}`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={on}
+                                disabled={isBusy}
+                                onChange={() => toggleAddOn(a.add_on_id)}
+                              />
+                              {a.name_en ?? a.slug}
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="rows visit-coat">
+                  <ConditionPicker
+                    id="condition_score"
+                    value={conditionScore}
+                    onChange={setConditionScore}
+                    disabled={isBusy}
+                  />
+                  <label className="checkbox-row" htmlFor="shaved_down">
+                    <input
+                      id="shaved_down"
+                      type="checkbox"
+                      checked={shavedDown}
+                      onChange={(e) => setShavedDown(e.target.checked)}
+                      disabled={isBusy}
+                    />
+                    Shaved down
+                  </label>
+                  <div className="field">
+                    <label htmlFor="surprise">What surprised me</label>
+                    <input
+                      id="surprise"
+                      type="text"
+                      placeholder="optional"
+                      value={surprise}
+                      onChange={(e) => setSurprise(e.target.value)}
+                    />
                   </div>
                 </div>
-              )}
-              <MoneyFields
-                idPrefix=""
-                value={money}
-                onChange={setMoney}
-                disabled={isBusy}
-                listFrom={listFrom}
-              />
-              <ConditionPicker
-                id="condition_score"
-                value={conditionScore}
-                onChange={setConditionScore}
-                disabled={isBusy}
-              />
-              <label className="checkbox-row" htmlFor="shaved_down">
-                <input
-                  id="shaved_down"
-                  type="checkbox"
-                  checked={shavedDown}
-                  onChange={(e) => setShavedDown(e.target.checked)}
+              </div>
+              <div className="visit-col">
+                <MoneyFields
+                  idPrefix=""
+                  value={money}
+                  onChange={setMoney}
+                  disabled={isBusy}
+                  listFrom={listFrom}
+                />
+                <PhotoPicker
+                  label="After photo"
+                  inputId="after-photo"
+                  file={afterFile}
+                  onPick={setAfterFile}
                   disabled={isBusy}
                 />
-                Shaved down
-              </label>
-              <div className="field">
-                <label htmlFor="surprise">What surprised me (optional)</label>
-                <input
-                  id="surprise"
-                  type="text"
-                  value={surprise}
-                  onChange={(e) => setSurprise(e.target.value)}
-                />
               </div>
-
-              <PhotoPicker
-                label="After photo (optional)"
-                inputId="after-photo"
-                file={afterFile}
-                onPick={setAfterFile}
-                disabled={isBusy}
-              />
-
             </div>
           )}
           </div>

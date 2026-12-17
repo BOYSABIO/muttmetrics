@@ -13,7 +13,7 @@ import { Snowfall } from './Snowfall'
 import { festiveEnabled, setFestiveEnabled } from './festive'
 import { setSoundEnabled, soundEnabled } from './sound'
 import { followSystemTheme, nextTheme, setThemeChoice, themeChoice } from './theme'
-import { IconPlus, Toast } from './ui'
+import { IconClients, IconEuro, IconHome, IconPlus, Toast } from './ui'
 
 type Screen = 'home' | 'capture'
 /** Home shell destinations. Capture is an action (+), not a peer tab. */
@@ -218,7 +218,7 @@ function App() {
               onClick={() => goTo('this_week')}
             >
               <span className="bottom-tab-icon" aria-hidden>
-                ⌂
+                <IconHome size={20} />
               </span>
               Home
             </button>
@@ -229,7 +229,7 @@ function App() {
               onClick={() => goTo('directory')}
             >
               <span className="bottom-tab-icon" aria-hidden>
-                ☰
+                <IconClients size={20} />
               </span>
               Clients
             </button>
@@ -253,7 +253,7 @@ function App() {
               onClick={() => goTo('money')}
             >
               <span className="bottom-tab-icon" aria-hidden>
-                €
+                <IconEuro size={20} />
               </span>
               Money
             </button>

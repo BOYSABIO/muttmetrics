@@ -253,7 +253,7 @@ export function VisitEditView({
         >
           <div className="profile-block">
             <h3 className="profile-section">When</h3>
-            <div className="field-stack">
+            <div className="field-stack rows">
               <div className="field">
                 <label htmlFor="edit_visit_date">Visit date</label>
                 <input
@@ -335,7 +335,7 @@ export function VisitEditView({
 
           <div className="profile-block">
             <h3 className="profile-section">Coat & notes</h3>
-            <div className="field-stack">
+            <div className="field-stack rows">
               <ConditionPicker
                 id="edit_condition"
                 value={form.conditionScore}
@@ -356,22 +356,32 @@ export function VisitEditView({
                 <label htmlFor="edit_surprise">What surprised me</label>
                 <input
                   id="edit_surprise"
+                  placeholder="optional"
                   type="text"
                   value={form.whatSurprisedMe}
                   onChange={(e) => set('whatSurprisedMe', e.target.value)}
                   disabled={isBusy}
                 />
               </div>
-              {visit !== null && (
-                <p className="step-meta visit-edit-meta">
-                  At create: P50 {visit.predicted_min_p50 ?? '—'} / P90{' '}
-                  {visit.predicted_min_p90 ?? '—'}
-                  {visit.days_since_last !== null
-                    ? ` · ${visit.days_since_last}d since last`
-                    : ''}
-                  . Not editable.
-                </p>
-              )}
+              {/* What the estimate said when the visit was logged, in his words;
+                  nothing when there was none. */}
+              {visit !== null &&
+                (visit.predicted_min_p50 !== null || visit.days_since_last !== null) && (
+                  <p className="step-meta visit-edit-meta">
+                    {[
+                      visit.predicted_min_p50 !== null
+                        ? `Estimated ${visit.predicted_min_p50}${
+                            visit.predicted_min_p90 !== null ? `–${visit.predicted_min_p90}` : ''
+                          } min when it was logged`
+                        : null,
+                      visit.days_since_last !== null
+                        ? `${visit.days_since_last} days since the visit before`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
             </div>
           </div>
         </form>

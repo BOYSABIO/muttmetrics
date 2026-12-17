@@ -330,7 +330,7 @@ button.toast-close:hover:not(:disabled) {
 
 .wizard-steps li.done::after {
   content: ' ✓';
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* The dial stands on the paper by itself: no card around a circle. */
@@ -726,7 +726,7 @@ button.toast-close:hover:not(:disabled) {
 }
 
 .saved-books-line strong {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .saved-week {

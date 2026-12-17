@@ -69,8 +69,7 @@
 /* ---------------------------------------------------------------- */
 
 .tw-hero-value,
-.tw-stat-value,
-.tw-big {
+.tw-stat-value {
   font-family: var(--display, var(--font));
   font-variation-settings:
     'SOFT' 100,
@@ -119,7 +118,7 @@
 }
 
 .tw-delta-up {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .tw-delta-down {
@@ -134,29 +133,64 @@
 }
 
 /* ---------------------------------------------------------------- */
-/* Hero                                                             */
+/* Hero: the number, and what made it                                */
 /* ---------------------------------------------------------------- */
 
 .tw-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.1rem 1.2rem 1.25rem;
   background: var(--accent);
   color: var(--on-accent);
-  gap: 0.35rem;
+}
+
+.tw-hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
 }
 
 .this-week .tw-hero .tw-label {
+  margin: 0;
   color: var(--sun, var(--surface));
 }
 
+.tw-hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+}
+
+/* "without VAT", once, on the label's line: it covers every amount on Home. */
+.tw-hero-vat {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(255, 250, 240, 0.72);
+}
+
 .tw-hero-value {
-  font-size: clamp(2.6rem, 13vw, 3.6rem);
+  font-size: clamp(2.8rem, 14vw, 3.8rem);
   color: var(--on-accent);
   animation: tw-pop 0.5s var(--ease-spring, ease-out) 0.15s both;
 }
 
+/* A period that spent more than it took in: the same card, the number softer. */
+.tw-hero-value-loss {
+  color: var(--on-accent-loss);
+}
+
+.tw-hero-compare,
 .tw-hero-sub {
   margin: 0;
   font-size: 0.85rem;
   color: rgba(255, 250, 240, 0.8);
+}
+
+.tw-hero .tw-delta {
+  margin-top: 0;
 }
 
 .tw-hero .tw-delta-up {
@@ -173,151 +207,153 @@
   color: rgba(255, 250, 240, 0.7);
 }
 
-/* Headline and its row of stats read as one block. */
-.tw-headlines {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-/* The number and its comparison on one line; the comparison drops under
-   the number when there isn't room, as one piece. */
-.tw-hero-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.1rem 1rem;
-}
-
-.tw-hero-compare {
-  margin: 0;
-  font-size: 0.85rem;
-}
-
-/* In the business | rent (or the milestone): two equal figures under the
-   headline, split by a hairline, inside the card. */
-.tw-hero-split {
+/* Revenue and expenses: two figures, the size of the ones in the panels.
+   Under the number on a phone, beside it on a computer. */
+.tw-inout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  margin-top: 0.7rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding-top: 1rem;
   border-top: 1px solid rgba(255, 250, 240, 0.2);
-}
-
-.tw-hero-fig {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
   min-width: 0;
-  padding: 0.75rem 0.9rem 0.1rem 0;
 }
 
-.tw-hero-fig + .tw-hero-fig {
-  padding-left: 0.9rem;
+.tw-inout-fig {
+  min-width: 0;
+}
+
+.tw-inout-fig + .tw-inout-fig {
+  padding-left: 1rem;
   border-left: 1px solid rgba(255, 250, 240, 0.2);
 }
 
-.this-week .tw-hero .tw-hero-fig-label {
-  margin: 0;
+.tw-inout dt {
+  margin-bottom: 0.2rem;
   font-family: var(--mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(255, 250, 240, 0.72);
+  color: rgba(255, 250, 240, 0.75);
 }
 
-.tw-hero-fig-value {
+.tw-inout dd {
   margin: 0;
   font-family: var(--display, var(--font));
   font-variant-numeric: tabular-nums;
-  font-size: 1.45rem;
+  font-size: clamp(1.3rem, 6vw, 1.7rem);
   font-weight: 700;
-  line-height: 1.15;
-  color: var(--on-accent);
+  line-height: 1.1;
 }
 
-.tw-hero-fig-unit {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: rgba(255, 250, 240, 0.8);
+@media (min-width: 768px) {
+  .tw-hero {
+    padding: 1.4rem 1.6rem 1.5rem;
+  }
+
+  .tw-hero-books {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2.5rem;
+  }
+
+  .tw-inout {
+    padding-top: 0;
+    padding-left: 2.5rem;
+    border-top: none;
+    border-left: 1px solid rgba(255, 250, 240, 0.2);
+  }
+
+  .tw-inout-fig + .tw-inout-fig {
+    padding-left: 2rem;
+  }
 }
 
-.tw-hero-fig-sub {
-  margin: 0;
-  font-size: 0.8rem;
-  color: rgba(255, 250, 240, 0.75);
+/* ---------------------------------------------------------------- */
+/* Panels: the work, and where things stand                          */
+/* ---------------------------------------------------------------- */
+
+.tw-headlines {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
-.tw-hero-fig .tw-milestone-track {
-  margin: 0.25rem 0 0.1rem;
-}
-
-/* Grooms · hours · € / hour: under the card, on the page, quiet. */
-.tw-stats-row {
+.tw-panels {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 0 0.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
 }
 
-.tw-stats-row .tw-stat {
-  padding: 0.35rem 0.75rem 0.25rem;
-}
-
-.tw-stats-row .tw-stat:first-child {
-  padding-left: 0.6rem;
-}
-
-.tw-stats-row-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-@media (max-width: 380px) {
-  .tw-stats-row-4 .tw-stat {
-    padding-inline: 0.45rem;
-  }
-
-  .tw-stats-row-4 .tw-stat-value {
-    font-size: 1.15rem;
+@media (min-width: 768px) {
+  .tw-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.tw-stats-row .tw-stat + .tw-stat {
-  border-left: 1px solid var(--line-strong, rgba(0, 0, 0, 0.15));
+.tw-panel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--surface);
+  border: var(--edge, 1px solid var(--line));
+  border-radius: var(--radius);
+  box-shadow: var(--pop-sm, var(--shadow));
+  overflow: hidden;
+  animation: tw-rise 0.45s var(--ease-out, ease-out) 0.06s both;
 }
 
-.tw-hero-milestone {
-  margin-top: 0.55rem;
+.tw-panel:empty {
+  display: none;
 }
 
-.tw-hero .tw-milestone-track {
-  background: rgba(0, 0, 0, 0.22);
-  border-color: rgba(255, 250, 240, 0.25);
+.tw-panel .tw-stat {
+  padding: 0.75rem 0.7rem 0.8rem;
 }
 
-.tw-hero .tw-milestone-text {
-  color: rgba(255, 250, 240, 0.75);
+/* Three to a row on a phone: "€13,640" has to fit a third of the screen. */
+.tw-panel .tw-stat-value {
+  font-size: clamp(1.1rem, 5vw, 1.5rem);
 }
 
-.tw-hero .tw-milestone-text strong {
-  color: var(--on-accent);
+.tw-panel .tw-stat + .tw-stat {
+  border-left: 1px solid var(--line);
 }
 
-/* Rent (#229): the same bar as the milestone; full and a touch brighter once
-   the month's rent is covered. */
-.tw-hero .tw-rent + .tw-rent-after,
-.tw-hero .tw-rent-after {
-  margin-top: 0.45rem;
+.tw-stat-unit {
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+  white-space: nowrap;
 }
 
-.tw-hero .tw-rent-covered .tw-milestone-fill {
-  background: var(--sun, var(--accent));
-  box-shadow: inset 0 0 0 1px rgba(255, 250, 240, 0.45);
-  color: var(--on-sun);
+.tw-stat-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.74rem;
+  line-height: 1.3;
+  color: var(--ink-muted);
 }
 
-/* A month that spent more than it took in: the same card, the number softer. */
-.tw-hero-value-loss {
-  color: var(--on-accent-loss);
+.tw-stat .tw-milestone-track {
+  height: 0.55rem;
+  margin: 0.4rem 0 0.15rem;
+}
+
+.tw-rent-covered .tw-milestone-fill {
+  background: var(--accent);
+}
+
+@media (min-width: 768px) {
+  .tw-panel .tw-stat {
+    padding: 0.9rem 1.1rem 0.95rem;
+  }
+
+  .tw-panel .tw-stat-value {
+    font-size: 1.7rem;
+  }
 }
 
 /* ---------------------------------------------------------------- */
@@ -386,7 +422,9 @@
   animation: tw-grow-y 0.7s var(--ease-out, ease-out) 0.25s both;
 }
 
-.tw-strip-col.is-over .tw-strip-bar {
+/* A day over the cap stands out. A month's bar is a whole week, where one long
+   day would paint it all; the count in the corner says it instead. */
+.tw-strip-week .is-over .tw-strip-bar {
   background: var(--clay, var(--warn));
 }
 
@@ -414,38 +452,34 @@
 }
 
 .tw-strip-n {
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   color: var(--ink-muted);
   white-space: nowrap;
+}
+
+/* Beside a taller card the bars grow to fill theirs. */
+.tw-grid .tw-strip {
+  flex: 1;
+}
+
+.tw-grid .tw-strip-track {
+  flex: 1 0 6.5rem;
 }
 
 /* ---------------------------------------------------------------- */
 /* Last 90 days                                                     */
 /* ---------------------------------------------------------------- */
 
-.tw-recent-rate {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.35rem;
-}
-
-.tw-big {
-  font-size: 2.2rem;
-}
-
-.tw-recent-unit {
-  font-size: 0.85rem;
+.tw-recent-foot {
+  margin: auto 0 0;
+  padding-top: 0.5rem;
+  font-size: 0.82rem;
   color: var(--ink-muted);
 }
 
 .tw-insight {
   margin: 0;
-  padding: 0.6rem 0.75rem;
-  border-radius: var(--radius-sm);
-  background: var(--sun-soft, var(--accent-soft));
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.35;
 }
@@ -500,29 +534,6 @@
 .tw-coat-n {
   font-weight: 500;
   color: var(--ink-muted);
-}
-
-.tw-filling {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.78rem;
-  color: var(--ink-muted);
-}
-
-.tw-filling-title {
-  font-weight: 600;
-}
-
-.tw-chip {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  padding: 0.1rem 0.5rem;
-  border: 1.5px dashed var(--ink-faint);
-  border-radius: 999px;
-  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- */
@@ -622,30 +633,31 @@
 /* Milestones: the All time hero, and the one-line link in week/month */
 /* ---------------------------------------------------------------- */
 
+/* All time and Timing: two quiet lines that close the page, not more cards. */
 .tw-alltime-link {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem 0.75rem;
   width: 100%;
-  padding: 0.75rem 1rem 1rem;
-  overflow: hidden;
+  min-height: 2.75rem;
+  padding: 0.75rem 0.25rem;
   text-align: left;
   font: inherit;
   font-size: 0.88rem;
   color: var(--ink-muted);
-  background: var(--surface);
-  border: var(--edge, 1px solid var(--line));
-  border-radius: var(--radius);
-  box-shadow: var(--pop-sm, var(--shadow));
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
   cursor: pointer;
-  animation: tw-rise 0.45s var(--ease-out, ease-out) 0.3s both;
 }
 
-.tw-alltime-link:hover {
-  background: var(--sun-soft, var(--accent-soft));
+.tw-alltime-link:hover .tw-alltime-link-go {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .tw-alltime-link:focus-visible {
@@ -664,22 +676,8 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-ink);
   white-space: nowrap;
-}
-
-/* The milestone as a thin line along the bottom edge. */
-.tw-alltime-link-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 0.3rem;
-  background: var(--paper);
-}
-
-.tw-alltime-link-track .tw-milestone-fill {
-  height: 100%;
 }
 
 .tw-milestone {
@@ -739,12 +737,6 @@
   }
 }
 
-/* € / hour by coat, full width on Home: its rows keep a readable width. */
-.this-week-body > .tw-card .tw-coat-list,
-.this-week-body > .tw-card .tw-insight {
-  max-width: 44rem;
-}
-
 /* Folded away (0.12.0): numbers for pricing later, not a daily glance.
    One quiet line until opened; then the card, as before. */
 .tw-more {
@@ -756,10 +748,10 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.1rem 0.6rem;
-  padding: 0.75rem 1rem;
-  border: 1.5px dashed var(--line-strong, var(--line));
-  border-radius: var(--radius);
+  padding: 0.75rem 0.25rem;
+  border-top: 1px solid var(--line);
   color: var(--ink);
+  font-size: 0.88rem;
   font-weight: 650;
   cursor: pointer;
   list-style: none;
@@ -780,7 +772,6 @@
 
 .tw-more-hint {
   font-weight: 400;
-  font-size: 0.85rem;
   color: var(--ink-muted);
 }
 
@@ -818,6 +809,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tw-card,
+  .tw-panel,
   .tw-hero-value,
   .tw-strip-bar,
   .tw-coat-fill,

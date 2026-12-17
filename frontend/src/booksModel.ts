@@ -28,6 +28,11 @@ export const NO_RECEIPT_LABEL: Record<NoReceiptReason, string> = {
   self_made: 'Self-made receipt',
 }
 
+/** For the list, where why there's none is a tap away. */
+export function receiptTag(reason: NoReceiptReason): string {
+  return reason === 'later' ? 'Receipt to follow' : 'Self-made receipt'
+}
+
 /** No receipt at all: the entry is a self-made receipt, saved without VAT. */
 export const SELF_MADE_REASONS: NoReceiptReason[] = ['not_given', 'lost', 'self_made']
 
@@ -62,15 +67,6 @@ export function dayLabel(iso: string, thisYear: number): string {
     month: 'short',
     year: d.getFullYear() === thisYear ? undefined : 'numeric',
   })
-}
-
-/** For the list's date column: "Sat" over "Dec 12". */
-export function listDate(iso: string): { weekday: string; day: string } {
-  const d = new Date(`${iso}T00:00:00`)
-  return {
-    weekday: d.toLocaleDateString(undefined, { weekday: 'short' }),
-    day: d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
-  }
 }
 
 export type GroupKind = 'expense' | 'income' | 'owner_in' | 'owner_out' | 'cash' | 'correction'
@@ -187,8 +183,14 @@ function toGroup(key: string, entries: LedgerEntry[]): EntryGroup {
       price ? euroCents(Number(price.gross)) : null,
       tip ? `${euroCents(Number(tip.gross))} tip` : null,
     ].filter(Boolean)
-    const paid = first.account === 'bank' ? 'Card' : 'Cash'
-    const detail = [parts.join(' + '), paid].filter(Boolean).join(' · ')
+    // Only what the amount beside it doesn't say: the tip inside it, and a
+    // card payment (cash is the usual case).
+    const detail = [
+      tip ? parts.join(' + ') : null,
+      first.account === 'bank' ? 'Card' : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
     return {
       ...base,
       kind: 'income',
@@ -216,12 +218,16 @@ function toGroup(key: string, entries: LedgerEntry[]): EntryGroup {
       missingReceipt: null,
     }
   }
+  // The cash box is the usual place; only another one is worth saying.
+  const where = [first.account === 'cash' ? null : PAID_WITH_LABEL[first.account], first.note]
+    .filter(Boolean)
+    .join(' · ')
   return {
     ...base,
     kind: first.direction === 'in' ? 'owner_in' : 'owner_out',
     title: ownerTitle(first, false),
-    detail: [PAID_WITH_LABEL[first.account], first.note].filter(Boolean).join(' · '),
-    note: [PAID_WITH_LABEL[first.account], first.note].filter(Boolean).join(' · '),
+    detail: where,
+    note: where,
     category: 'Owner money',
     missingReceipt: null,
   }

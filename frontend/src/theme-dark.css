@@ -24,10 +24,12 @@
   --accent: #2a8763; /* pine, a touch lighter so it carries on dark */
   --accent-press: #22704f;
   --accent-soft: #1e352b;
+  --accent-ink: #62c499; /* pine as text: the button green is too dark to read here */
   --sun: #f2b33d;
   --sun-soft: #4a3916;
   --clay: #e27a52;
   --clay-soft: #4a281b;
+  --sky: #6fa3d6;
   --danger: #f07a5e;
   --warn: #e8955c;
 

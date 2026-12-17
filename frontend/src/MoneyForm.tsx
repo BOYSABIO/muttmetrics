@@ -16,7 +16,6 @@ export function AmountInput({
   disabled,
   autoFocus,
   hint,
-  size = 'big',
 }: {
   id: string
   label: string
@@ -24,13 +23,11 @@ export function AmountInput({
   onChange: (next: string) => void
   disabled?: boolean
   autoFocus?: boolean
-  /** A quiet line under the box. */
+  /** A quiet line under the amount. */
   hint?: ReactNode
-  /** 'small' for a second amount that isn't the point of the form. */
-  size?: 'big' | 'small'
 }) {
   return (
-    <div className={`field books-amount${size === 'small' ? ' books-amount-small' : ''}`}>
+    <div className="field books-amount">
       <label htmlFor={id}>{label}</label>
       <div className="books-amount-input">
         <span aria-hidden>€</span>
@@ -60,6 +57,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
   disabled,
+  hideLabel,
 }: {
   name: string
   label: string
@@ -67,10 +65,12 @@ export function Segmented<T extends string>({
   value: T | null
   onChange: (next: T) => void
   disabled?: boolean
+  /** The choices say it themselves: keep the label for screen readers only. */
+  hideLabel?: boolean
 }) {
   return (
     <div className="field">
-      <span className="field-label" id={`${name}_label`}>
+      <span className={hideLabel ? 'visually-hidden' : 'field-label'} id={`${name}_label`}>
         {label}
       </span>
       <div className="books-segmented" role="radiogroup" aria-labelledby={`${name}_label`}>
@@ -91,7 +91,7 @@ export function Segmented<T extends string>({
   )
 }
 
-/** "Date  Thu, Dec 17 (today) · Change": a date picker only when asked for. */
+/** "Date · Thu 17 Dec (today) · Change": a date picker only when asked for. */
 export function DateLine({
   id,
   label,
@@ -113,31 +113,32 @@ export function DateLine({
 }) {
   const [open, setOpen] = useState(false)
   const thisYear = Number(today.slice(0, 4))
+  if (open) {
+    return (
+      <div className="field field-line">
+        <label htmlFor={id}>{label}</label>
+        <input
+          id={id}
+          type="date"
+          value={value}
+          min={min}
+          max={max}
+          onChange={(e) => e.target.value && onChange(e.target.value)}
+          disabled={disabled}
+        />
+      </div>
+    )
+  }
   return (
-    <div className="field">
-      {open ? (
-        <>
-          <label htmlFor={id}>{label}</label>
-          <input
-            id={id}
-            type="date"
-            value={value}
-            min={min}
-            max={max}
-            onChange={(e) => e.target.value && onChange(e.target.value)}
-            disabled={disabled}
-          />
-        </>
-      ) : (
-        <p className="books-date-line">
-          <span className="field-label">{label}</span> {dayLabel(value, thisYear)}
-          {value === today && <span className="books-muted"> (today)</span>}
-          {' · '}
-          <button type="button" className="linkish" onClick={() => setOpen(true)} disabled={disabled}>
-            Change
-          </button>
-        </p>
-      )}
+    <div className="field field-line">
+      <span className="field-label">{label}</span>
+      <span className="field-value">
+        {dayLabel(value, thisYear)}
+        {value === today && <span className="books-muted"> (today)</span>}
+        <button type="button" className="linkish" onClick={() => setOpen(true)} disabled={disabled}>
+          Change
+        </button>
+      </span>
     </div>
   )
 }

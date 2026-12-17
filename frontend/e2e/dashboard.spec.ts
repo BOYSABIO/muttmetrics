@@ -50,15 +50,17 @@ test('dashboard: fixture week shows hand-computed Grooms', async ({ page }) => {
   // Without VAT (#269): the fixture's 633 as charged, 19% inside → 531.93.
   await expect(headlines.getByRole('heading', { name: 'Revenue', exact: true })).toBeVisible()
   await expect(revenue).toContainText('532')
-  await expect(headlines.locator('.tw-hero-sub')).toContainText('without VAT')
+  await expect(headlines.locator('.tw-hero-vat')).toHaveText('without VAT')
 
   // The demo rent (made up, 2000 from March) against all of March: this
   // week's 633 plus the month fixture's Mar 31 groom (60) = 693 as charged,
   // 582.35 without VAT.
   const rent = headlines.locator('.tw-rent')
-  await expect(rent).toContainText('March rent')
+  await expect(rent).toContainText('Mar rent')
   await expect(rent).toContainText('€1,418 to go')
-  await expect(rent).toContainText('€582 of €2,000')
+  await expect(rent).toContainText('of €2,000')
+  // The hours groomed since day one sit beside it, whatever the period.
+  await expect(headlines.locator('.tw-stat', { hasText: 'Total hours' })).toBeVisible()
 })
 
 test('dashboard: All time mode shows lifetime headlines', async ({ page }) => {
@@ -104,12 +106,13 @@ test('dashboard: a month in the books leads with profit, then into Money', async
   // The e2e books start today, so this month is in them (once it has a groom).
   if (await headlines.isVisible()) {
     await expect(headlines.getByRole('heading', { name: 'Profit', exact: true })).toBeVisible()
-    await expect(headlines.locator('.tw-hero-sub')).toContainText('revenue −')
-    // What the business has, beside the rent; revenue moves to the stats.
-    await expect(headlines.locator('.tw-hero-fig').first()).toContainText('In the business')
-    await expect(
-      headlines.locator('.tw-stat').filter({ has: page.getByRole('heading', { name: 'Revenue' }) }),
-    ).toBeVisible()
+    // What made it: revenue and expenses, in the card.
+    await expect(headlines.locator('.tw-inout')).toContainText('Revenue')
+    await expect(headlines.locator('.tw-inout')).toContainText('Expenses')
+    // Where things stand sits in its own panel, named as on Money; the first
+    // panel is the period's work.
+    await expect(headlines.locator('.tw-stat', { hasText: 'Cash box' })).toBeVisible()
+    await expect(headlines.locator('.tw-panel').first().locator('.tw-stat')).toHaveCount(3)
     // The same month's profit on Money.
     await page.getByRole('button', { name: 'Money', exact: true }).click()
     await expect(page.locator('.books-strip')).toBeVisible()

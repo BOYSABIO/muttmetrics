@@ -102,7 +102,8 @@ export function PeriodHeader({
   allLabel,
 }: {
   title: string
-  meta: string
+  /** A quiet line under the title; leave it out when the title says it. */
+  meta?: string
   period: Period
   allLabel: string
 }) {
@@ -114,7 +115,7 @@ export function PeriodHeader({
       </div>
       {/* The way back lives on this line so showing it never moves the controls. */}
       <div className="this-week-meta-row">
-        <p className="step-meta">{meta}</p>
+        {meta ? <p className="step-meta">{meta}</p> : null}
         {period.away && (
           <button type="button" className="week-nav-today" onClick={period.goCurrent}>
             {period.backLabel}

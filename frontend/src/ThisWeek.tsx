@@ -51,9 +51,9 @@ async function loadBooks(start?: string, end?: string): Promise<PeriodMoney | nu
 
 /**
  * Home: how it's going, for a week, a month or all time (0.12.0). Read top
- * to bottom in the order it matters: the money (revenue for a week, profit
- * for a month) with the rent under it; the grooms, hours and € / hour behind
- * it; the days; € / hour by coat. Timing against estimates is folded away.
+ * to bottom in the order it matters: profit, with the cash box and the rent
+ * under it; the grooms, hours and € / hour behind it; the days beside € / hour
+ * by coat. Each number shows once. Timing and all time are quiet lines below.
  */
 export function ThisWeek({ onLogVisit }: ThisWeekProps) {
   const period = usePeriod(MODE_STORAGE_KEY)
@@ -151,7 +151,6 @@ export function ThisWeek({ onLogVisit }: ThisWeekProps) {
     <div className="this-week">
       <PeriodHeader
         title={period.title}
-        meta={mode === 'all' ? 'Every groom so far' : mode === 'week' ? 'Monday–Sunday' : 'Calendar month'}
         period={period}
         allLabel={allTime ? `Since ${formatShortDate(allTime.first_visit_date)}` : 'Since day one'}
       />
@@ -204,25 +203,32 @@ export function ThisWeek({ onLogVisit }: ThisWeekProps) {
                 books={books}
                 previousBooks={previousBooks}
               />
-              {mode !== 'all' && <DayStrip mode={mode} columns={columns} capMinutes={capMinutes} />}
             </>
           ) : null}
-          {showRecent && recent.summary.visit_count > 0 && (
-            <RecentCard recent={recent} days={recentDays} vatRate={vatRate} />
-          )}
-          {showRecent && hasEstimates && (
-            // For pricing later, not a daily glance: there, one tap away.
-            <details className="tw-more">
-              <summary>
-                <span>Timing</span>
-                <span className="tw-more-hint">how long grooms took against the estimate</span>
-              </summary>
-              <TimingCard recent={recent} days={recentDays} />
-            </details>
-          )}
-          {mode !== 'all' && allTime && (
-            <AllTimeLink allTime={allTime} onOpen={() => period.setMode('all')} />
-          )}
+          {/* Side by side on a computer, one under the other on a phone. */}
+          <div className="tw-grid">
+            {mode !== 'all' && !empty && (
+              <DayStrip mode={mode} columns={columns} capMinutes={capMinutes} />
+            )}
+            {showRecent && recent.summary.visit_count > 0 && (
+              <RecentCard recent={recent} days={recentDays} vatRate={vatRate} />
+            )}
+          </div>
+          <div className="tw-closing">
+            {mode !== 'all' && allTime && (
+              <AllTimeLink allTime={allTime} onOpen={() => period.setMode('all')} />
+            )}
+            {showRecent && hasEstimates && (
+              // For pricing later, not a daily glance: there, one tap away.
+              <details className="tw-more">
+                <summary>
+                  <span>Timing</span>
+                  <span className="tw-more-hint">how long grooms took against the estimate</span>
+                </summary>
+                <TimingCard recent={recent} days={recentDays} />
+              </details>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -1,12 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { IconCoins, IconEuro, IconScissors, IconSwap } from './ui'
 
 export type QuickAddChoice = 'visit' | 'expense' | 'owner' | 'count'
 
-const CHOICES: { value: QuickAddChoice; icon: string; title: string; hint: string }[] = [
-  { value: 'visit', icon: '✂', title: 'New visit', hint: 'A groom: time, price, tip' },
-  { value: 'expense', icon: '€', title: 'Expense', hint: 'Something paid for the salon' },
-  { value: 'owner', icon: '⇄', title: 'Owner money', hint: 'Put money in or take it out' },
-  { value: 'count', icon: '#', title: 'Count the cash', hint: 'Check the box against the books' },
+const CHOICES: { value: QuickAddChoice; icon: ReactNode; title: string; hint: string }[] = [
+  { value: 'visit', icon: <IconScissors size={18} />, title: 'New visit', hint: 'A groom: time, price, tip' },
+  { value: 'expense', icon: <IconEuro size={18} />, title: 'Expense', hint: 'Something paid for the salon' },
+  { value: 'owner', icon: <IconSwap size={18} />, title: 'Owner money', hint: 'Put money in or take it out' },
+  { value: 'count', icon: <IconCoins size={18} />, title: 'Count the cash', hint: 'Check the box against the books' },
 ]
 
 /**
@@ -42,7 +43,7 @@ export function QuickAdd({
             key={c.value}
             type="button"
             role="menuitem"
-            className="quick-add-item"
+            className={`quick-add-item quick-add-${c.value}`}
             onClick={() => onPick(c.value)}
             autoFocus={i === 0}
           >

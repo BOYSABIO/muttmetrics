@@ -8,6 +8,8 @@ import './theme-retro.css'
 // Shared pieces (toast, skeletons, the timer dial, the saved screen).
 import './ui.css'
 import './dogs.css'
+// Data entry: quiet fields, lists of rows, the big amount.
+import './forms.css'
 // Dark mode: colours only, switched by <html data-theme> (theme.ts).
 import './theme-dark.css'
 // Christmas accents: only apply while the switch next to the version is on.

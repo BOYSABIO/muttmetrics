@@ -17,8 +17,10 @@ import type { MoneyDone } from './MoneySaved'
 /**
  * The cash box (#269): count what's in it, see what the books expect, and
  * say what any difference was (money taken out or put in by the owner, or a
- * plain difference with a note); it's booked as such. The very first time,
- * the same screen also asks what was in the box when the books started.
+ * plain difference with a note); it's booked as such.
+ *
+ * Two steps the first time, one ever after: the box is set up once (was there
+ * cash in it when the books started?), then it's only counted.
  */
 export function CashCountForm({
   setup,
@@ -30,8 +32,10 @@ export function CashCountForm({
   onCancel: () => void
 }) {
   const thisYear = Number(setup.today.slice(0, 4))
-  // No starting amount yet: ask for it on the same screen (empty = empty box).
+  // Never set up: one question first, then the count.
   const firstTime = !setup.opening_set
+  const [step, setStep] = useState<'setup' | 'count'>(firstTime ? 'setup' : 'count')
+  const [start, setStart] = useState<'empty' | 'cash'>('empty')
   const [opening, setOpening] = useState('')
   const [countedOn, setCountedOn] = useState(setup.today)
   const [counted, setCounted] = useState('')
@@ -56,7 +60,7 @@ export function CashCountForm({
   }, [countedOn])
 
   // The starting cash isn't saved yet, so add it to what the books expect.
-  const openingAmount = firstTime ? (cashAmount(opening) ?? 0) : 0
+  const openingAmount = firstTime && start === 'cash' ? (cashAmount(opening) ?? 0) : 0
   const expecting = expected === null ? null : Math.round((expected + openingAmount) * 100) / 100
   // Unlike a price, zero is a real count (an empty box).
   const countedAmount = cashAmount(counted)
@@ -123,6 +127,66 @@ export function CashCountForm({
 
   const when = countedOn === setup.today ? 'today' : `on ${dayLabel(countedOn, thisYear)}`
 
+  if (step === 'setup') {
+    return (
+      <section className="books-form" aria-labelledby="count-title">
+        <header className="books-form-head">
+          <h2 id="count-title" className="books-form-title">
+            Set up the cash box
+          </h2>
+          <p className="books-form-sub">
+            Once, before the first count. Was there cash in the box on{' '}
+            {dayLabel(setup.starts_on, thisYear)}, when the books started?
+          </p>
+        </header>
+        <Segmented
+          name="cash_start"
+          label="Cash in the box when the books started"
+          hideLabel
+          options={[
+            { value: 'empty', label: 'It was empty' },
+            { value: 'cash', label: 'There was cash' },
+          ]}
+          value={start}
+          onChange={(next) => {
+            setStart(next)
+            setProblem('')
+          }}
+        />
+        {start === 'cash' && (
+          <AmountInput
+            id="opening_amount"
+            label="Starting cash"
+            value={opening}
+            onChange={(v) => {
+              setOpening(v)
+              setProblem('')
+            }}
+            autoFocus
+          />
+        )}
+        {problem && (
+          <p className="books-problem" role="alert">
+            {problem}
+          </p>
+        )}
+        <FormActions
+          onCancel={onCancel}
+          onSave={() => {
+            if (start === 'cash' && !((cashAmount(opening) ?? 0) > 0)) {
+              setProblem('Enter the starting cash, or pick "It was empty".')
+              return
+            }
+            setProblem('')
+            setStep('count')
+          }}
+          saveLabel="Next"
+          busy={false}
+        />
+      </section>
+    )
+  }
+
   return (
     <section className="books-form" aria-labelledby="count-title">
       <header className="books-form-head">
@@ -130,29 +194,11 @@ export function CashCountForm({
           Count the cash
         </h2>
         <p className="books-form-sub">
-          Count what&rsquo;s in the box. The books say what should be there.
+          {setup.last_count
+            ? `Last counted ${dayLabel(setup.last_count.counted_on, thisYear)}.`
+            : 'The first count.'}
         </p>
       </header>
-
-      {firstTime && (
-        <AmountInput
-          id="opening_amount"
-          label="Starting cash"
-          size="small"
-          value={opening}
-          onChange={(v) => {
-            setOpening(v)
-            setProblem('')
-          }}
-          disabled={busy}
-          hint={
-            <>
-              What was in the box when the books started ({dayLabel(setup.starts_on, thisYear)}).
-              Only asked once. Empty box? Leave it blank.
-            </>
-          }
-        />
-      )}
 
       <AmountInput
         id="count_amount"
@@ -163,7 +209,7 @@ export function CashCountForm({
           setProblem('')
         }}
         disabled={busy}
-        autoFocus={!firstTime}
+        autoFocus
       />
 
       {/* What the books expect, and how the count compares, in one place. */}
@@ -198,7 +244,10 @@ export function CashCountForm({
               { value: 'difference', label: 'Something else' },
             ]}
             value={choice}
-            onChange={setExplain}
+            onChange={(next) => {
+              setExplain(next)
+              setProblem('')
+            }}
             disabled={busy}
           />
           {difference < 0 && choice !== 'difference' && (
@@ -208,30 +257,38 @@ export function CashCountForm({
             </p>
           )}
           {choice === 'difference' && (
-            <div className="field">
-              <label htmlFor="count_note">What might explain it?</label>
-              <input
-                id="count_note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                disabled={busy}
-                placeholder="e.g. change given wrong, coins under the till"
-              />
+            <div className="rows">
+              <div className="field">
+                <label htmlFor="count_note">What might explain it?</label>
+                <textarea
+                  id="count_note"
+                  rows={2}
+                  value={note}
+                  onChange={(e) => {
+                    setNote(e.target.value)
+                    setProblem('')
+                  }}
+                  disabled={busy}
+                  placeholder="e.g. change given wrong, coins under the till"
+                />
+              </div>
             </div>
           )}
         </>
       )}
 
-      <DateLine
-        id="count_date"
-        label="Counted"
-        value={countedOn}
-        onChange={setCountedOn}
-        min={setup.starts_on}
-        max={setup.today}
-        today={setup.today}
-        disabled={busy}
-      />
+      <div className="rows">
+        <DateLine
+          id="count_date"
+          label="Counted"
+          value={countedOn}
+          onChange={setCountedOn}
+          min={setup.starts_on}
+          max={setup.today}
+          today={setup.today}
+          disabled={busy}
+        />
+      </div>
 
       {problem && (
         <p className="books-problem" role="alert">

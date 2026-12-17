@@ -1,0 +1,549 @@
+/*
+ * Data entry, one quiet pattern (forms.css). Loads after theme-retro.css and
+ * ui.css. Three ideas:
+ *
+ *  1. Fields are quieter than cards: a soft edge instead of the ink outline,
+ *     and chips without a second checkbox drawn inside them.
+ *  2. `.rows`: fields that belong together are one list. A name on the left,
+ *     its value on the right, a hairline between rows; no box per field.
+ *  3. The amount is the point of a money form: big, centred, on a line.
+ *
+ * Rules: docs/architecture/ui-conventions.md ("Forms").
+ */
+
+:root {
+  --field-line: #bdb09b;
+  --field-edge: 1.5px solid var(--field-line);
+  /* Behind a typed value inside a list: a shade off the list itself. */
+  --well: #f4eee2;
+}
+
+:root[data-theme='dark'] {
+  --field-line: #5c5042;
+  --well: #1b1611;
+}
+
+/* 1. Quieter fields --------------------------------------------------- */
+
+input[type='search'],
+input[type='text'],
+input[type='date'],
+input[type='number'],
+input[type='url'],
+input[type='tel'],
+input[type='email'],
+.profile-block input:not([type='checkbox']):not([type='radio']),
+.profile-block select,
+.profile-block textarea,
+select,
+textarea {
+  border: var(--field-edge);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--outline);
+  box-shadow: var(--ring);
+}
+
+.chip {
+  position: relative;
+  border: var(--field-edge);
+}
+
+.chip-on {
+  border-color: var(--outline);
+}
+
+/* The chip is the checkbox: its own box inside it said the same thing twice.
+   The input still covers the chip, so a tap or the keyboard reaches it. */
+.chip input[type] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip:focus-within {
+  box-shadow: var(--ring);
+}
+
+/* 2. Rows -------------------------------------------------------------- */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: var(--field-edge);
+  border-radius: var(--radius);
+  background: var(--field);
+  overflow: hidden;
+}
+
+.rows > * {
+  margin: 0;
+}
+
+.rows > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.rows > .field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.9rem;
+  min-height: 3.1rem;
+  padding: 0 0.9rem;
+}
+
+
+.rows > .field > label,
+.rows > .field > .field-label {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* A value you pick: no box of its own, right-aligned; its arrow says "tap". */
+.rows.rows > .field > select {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  text-align: right;
+}
+
+/* A value you type: a faint well on the right, so an empty row still shows
+   where the typing goes. Numbers get a short well, words the rest of the row. */
+.rows.rows > .field > input {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  width: 100%;
+  min-height: 2.3rem;
+  margin-block: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  background-color: var(--well);
+  box-shadow: none;
+  text-align: right;
+}
+
+.rows.rows > .field > input[type='number'] {
+  width: 7.5rem;
+  /* No spinner arrows: nobody clicks a price up a cent at a time. */
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.rows > .field > input[type='number']::-webkit-inner-spin-button,
+.rows > .field > input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.rows.rows > .field > input[type='date'] {
+  width: auto;
+}
+
+.rows.rows > .field > input:focus {
+  border-color: var(--sun);
+  background-color: var(--field);
+}
+
+.rows.rows > .field > select {
+  padding-right: 1.4rem;
+  text-align-last: right;
+  background-position:
+    calc(100% - 8px) 50%,
+    calc(100% - 2px) 50%;
+}
+
+.rows.rows > .field > select:focus {
+  box-shadow: none;
+}
+
+.rows.rows > .field > select:focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: -2px;
+}
+
+.rows > .field > .field-value {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-size: 0.95rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-value button.linkish {
+  margin-left: 0.6rem;
+  font-size: inherit;
+}
+
+/* A quiet line under a row's value. */
+.rows > .field > .field-note {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: -0.45rem 0 0.65rem;
+}
+
+/* One of a few, in the row. */
+.rows > .field > .books-segmented {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  margin-block: 0.45rem;
+}
+
+.rows > .field > .books-segmented label {
+  min-height: 2.1rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* Rows whose value needs the width: chips, longer text, three choices. The
+   name goes on top, inside the same list. */
+.rows > .field:has(> .chip-row),
+.rows > .field:has(> textarea),
+.rows > .field:has(> .books-segmented > label:nth-child(3)) {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.5rem;
+  padding-block: 0.7rem 0.8rem;
+}
+
+.rows > .field > .chip-row,
+.rows > .field > textarea,
+.rows > .field:has(> .books-segmented > label:nth-child(3)) > .books-segmented {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: stretch;
+  margin-block: 0;
+}
+
+.rows > .field:has(> .chip-row) > .field-note,
+.rows > .field:has(> textarea) > .field-note,
+.rows > .field:has(> .books-segmented > label:nth-child(3)) > .field-note {
+  grid-row: 3;
+  margin: 0;
+}
+
+/* Coat condition: three words a row inside a list, whatever the screen. */
+.rows .condition-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Longer text in a list: the same well, full width. */
+.rows.rows > .field > textarea {
+  min-height: 3.4rem;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  background-color: var(--well);
+  box-shadow: none;
+}
+
+.rows.rows > .field > textarea:focus {
+  border-color: var(--sun);
+  background-color: var(--field);
+}
+
+/* A yes/no: the words on the left, the tick on the right. */
+.rows > .checkbox-row {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 0.9rem;
+  min-height: 3.1rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.rows > p {
+  padding: 0.6rem 0.9rem;
+}
+
+.rows.rows > .money-total,
+.rows.rows > .money-warning {
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.rows.rows > .money-total {
+  background: var(--paper);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* Inside a card (Edit visit) the card is the list's frame. */
+.profile-block .rows,
+.rows > .rows {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.profile-block .rows > .field,
+.profile-block .rows > .checkbox-row,
+.profile-block .rows > p {
+  padding-inline: 0;
+}
+
+
+/* A date that is nearly always today, outside a list. */
+.field.field-line {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rows > .field.field-line {
+  align-items: center;
+}
+
+/* New visit, last step: three short lists and the photo, not one long form.
+   On a computer the groom and the money sit side by side. */
+.visit-details {
+  gap: 1rem;
+}
+
+/* The money fields are a list like the others: no gaps between its rows. */
+.money-fields.rows,
+.visit-details .money-fields.rows {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+}
+
+/* Phone: the columns dissolve; the lists come in entry order. */
+.visit-col {
+  display: contents;
+}
+
+.visit-groom {
+  order: 1;
+}
+
+.visit-details .money-fields {
+  order: 2;
+}
+
+.visit-coat {
+  order: 3;
+}
+
+.visit-details .photo-picker {
+  order: 4;
+}
+
+/* Computer: two columns that each stack on their own, so a short list never
+   leaves a hole beside a long one. */
+@media (min-width: 768px) {
+  .visit-details.visit-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem 1.25rem;
+  }
+
+  .visit-details.visit-details > .visit-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    grid-column: auto;
+    min-width: 0;
+  }
+}
+
+/* 3. The amount -------------------------------------------------------- */
+
+.books-amount {
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.4rem 0 0.2rem;
+  text-align: center;
+}
+
+.books-amount > label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.books-amount .books-amount-input {
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.35rem;
+  width: auto;
+  min-width: 9rem;
+  max-width: 100%;
+  padding: 0 0.6rem 0.15rem;
+  border: none;
+  border-bottom: 2px solid var(--field-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.books-amount .books-amount-input:focus-within {
+  border-bottom-color: var(--sun);
+  box-shadow: none;
+}
+
+.books-amount .books-amount-input span {
+  font-size: 1.9rem;
+}
+
+.books-amount .books-amount-input input[type] {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 2ch;
+  max-width: 100%;
+  padding: 0.1rem 0;
+  font-size: 2.6rem;
+  line-height: 1.15;
+  /* As wide as what's typed, so "€ 12.50" sits in the middle. */
+  field-sizing: content;
+}
+
+@supports not (field-sizing: content) {
+  .books-amount .books-amount-input input[type] {
+    width: 7ch;
+  }
+}
+
+.books-amount + .books-vat-line,
+.books-amount .books-vat-line {
+  text-align: center;
+}
+
+/* The count against the books: a quiet box; only the verdict has colour. */
+.books-form .books-compare,
+.books-form .books-compare.is-match,
+.books-form .books-compare.is-off {
+  border: var(--field-edge);
+  border-radius: var(--radius);
+  background: var(--field);
+}
+
+.books-compare.is-match .books-compare-result {
+  color: var(--accent-ink);
+}
+
+.books-compare.is-off .books-compare-result {
+  color: var(--clay);
+}
+
+/* Money forms: space between the parts, no dashed rules. */
+.books-form .books-block + .books-block {
+  padding-top: 0;
+  border-top: none;
+}
+
+/* 4. Dropdowns ---------------------------------------------------------- */
+
+/* The list a dropdown opens, wherever the browser draws its own: our paper
+   and ink, left-aligned (a right-aligned row would drag its options along). */
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+
+/* On a computer, where the browser lets a page draw the list itself, it is
+   drawn like the ＋ menu: a rounded panel, roomy rows, a tick on the chosen
+   one. Phones keep their own picker, which is the native thing there. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    select,
+    .profile-block select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    /* A block-level flex box: as wide as before, its words centred on the row. */
+    select,
+    .profile-block select {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    /* Our own arrow stays (the background image); the built-in one goes. */
+    select::picker-icon {
+      display: none;
+    }
+
+    .rows.rows > .field > select {
+      justify-content: flex-end;
+    }
+
+    /* In a list the value sits on the right, so its choices open under it,
+       from the right edge (and above only when there's no room below). */
+    .rows.rows > .field > select::picker(select) {
+      position-area: block-end span-inline-start;
+      position-try-fallbacks: flip-block;
+    }
+
+    ::picker(select) {
+      margin-top: 0.3rem;
+      min-width: 12rem;
+      max-height: 20rem;
+      padding: 0.3rem;
+      border: var(--edge);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--pop-sm);
+      font-size: 0.95rem;
+      text-align: left;
+    }
+
+    select option {
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 2.4rem;
+      padding: 0.45rem 0.7rem;
+      border-radius: 6px;
+      background-color: transparent;
+      font-weight: 400;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    select option:hover,
+    select option:focus-visible {
+      background-color: var(--sun-soft);
+      outline: none;
+    }
+
+    select option:checked {
+      font-weight: 650;
+    }
+
+    select option::checkmark {
+      color: var(--accent-ink);
+    }
+  }
+}
