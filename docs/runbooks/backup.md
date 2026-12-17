@@ -10,7 +10,7 @@ Operational reference for [#95](https://github.com/BOYSABIO/muttmetrics/issues/9
 | What                   | How                                                    | Where                                       |
 | ---------------------- | ------------------------------------------------------ | ------------------------------------------- |
 | Database               | `pg_dump -Fc` — a fresh compressed archive every run   | `<BACKUP_ROOT>/db/muttmetrics-<stamp>.dump` |
-| Photos                 | **additive** file copy — new files only, never deletes | `<BACKUP_ROOT>/photos/…`                    |
+| Photos (and receipts)  | **additive** file copy — new files only, never deletes | `<BACKUP_ROOT>/photos/…` (receipts under `photos/receipts/`, 0.12.0) |
 | Report of the last run | JSON                                                   | `<BACKUP_ROOT>/last-backup.json`            |
 | Run log                | appended text                                          | `<BACKUP_ROOT>/backup.log`                  |
 

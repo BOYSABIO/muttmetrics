@@ -11,6 +11,7 @@ from muttmetrics.api.schemas.visits import (
     PatchVisitRequest,
     VisitResponse,
 )
+from muttmetrics.api.services import money
 from muttmetrics.api.services.visits import (
     delete_visit,
     load_visit,
@@ -72,6 +73,7 @@ def create_visit(body: CreateVisitRequest, session: DbSession) -> VisitResponse:
         tip=body.tip,
         shaved_down=body.shaved_down,
         status=body.status,
+        paid_with=body.paid_with or "cash",
         days_since_last=days_since_last,
         predicted_min_p50=p50,
         predicted_min_p90=p90,
@@ -87,7 +89,21 @@ def create_visit(body: CreateVisitRequest, session: DbSession) -> VisitResponse:
     session.flush()
     reloaded = load_visit(session, visit.visit_id)
     assert reloaded is not None
-    return visit_to_response(reloaded)
+    return _with_income(session, reloaded)
+
+
+def _with_income(session: Session, visit: Visit) -> VisitResponse:
+    """Book the groom's income (or correct it) and say what's in the books."""
+    try:
+        money.check_paid_with(session, visit.paid_with)
+        reason = "Visit cancelled" if visit.status in ("cancelled", "no_show") else "Visit changed"
+        money.sync_visit_income(session, visit.visit_id, visit, reason)
+    except money.MoneyError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    total = money.income_in_books(session, visit.visit_id)
+    return visit_to_response(visit).model_copy(
+        update={"income_in_books": float(total) if total is not None else None}
+    )
 
 
 @router.get(
@@ -113,11 +129,14 @@ def update_visit(
 ) -> VisitResponse:
     """Partial update of event facts; system-computed columns stay server-owned."""
     try:
-        return patch_visit(session, visit_id=visit_id, body=body)
+        patch_visit(session, visit_id=visit_id, body=body)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    visit = load_visit(session, visit_id)
+    assert visit is not None
+    return _with_income(session, visit)
 
 
 @router.delete(
@@ -126,7 +145,10 @@ def update_visit(
     dependencies=[Depends(require_api_key)],
 )
 def remove_visit(visit_id: int, session: DbSession) -> Response:
-    """Hard-delete a visit + its photos. Mistakes are recovered from backups."""
+    """Hard-delete a visit + its photos. Mistakes are recovered from backups.
+    Its income stays in the books, reversed with the reason."""
+    if session.get(Visit, visit_id) is not None:
+        money.sync_visit_income(session, visit_id, None, "Visit deleted")
     try:
         delete_visit(session, visit_id=visit_id)
     except LookupError as exc:

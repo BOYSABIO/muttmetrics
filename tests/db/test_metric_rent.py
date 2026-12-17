@@ -10,6 +10,9 @@ Made-up amounts. Rent 1000 from October, 1200 from November; nothing before.
     Oct 18  300 + 10 tip  → 1030  ← rent (1000) covered
     Oct 25  200           → 1230
     Nov  2  100           → 100 of 1200, not covered
+
+Without VAT (19% inside prices, Home): October so far 1030 → 865.55, then
+1230 → 1033.61, so the rent is covered on Oct 25, not Oct 18.
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from muttmetrics.api.services.metrics import load_all_time, load_rent_month, rent_month_for
-from muttmetrics.models import FixedCost, Owner, Pet, Visit
+from muttmetrics.models import BooksSetting, FixedCost, Owner, Pet, Visit
 
 VISITS = [
     # (date, price, tip, status)
@@ -128,6 +131,28 @@ def test_all_time_after_rent(db_session: Session, rent_visits: None, rent_rows: 
     assert all_time.rent_paid == 2200  # November counts in full: due on the 1st
     assert all_time.summary.revenue_inc_tip == pytest.approx(1380)
     assert all_time.after_rent == pytest.approx(1380 - 2200)
+    assert all_time.after_rent_net == pytest.approx(1159.66 - 2200)
+
+
+def test_rent_without_vat(db_session: Session, rent_visits: None, rent_rows: None) -> None:
+    oct_ = load_rent_month(db_session, date(2026, 10, 1))
+    assert oct_ is not None
+    assert (oct_.take_home_net, oct_.covered_on_net) == (1033.61, date(2026, 10, 25))
+    nov = load_rent_month(db_session, date(2026, 11, 1))
+    assert nov is not None
+    assert (nov.take_home_net, nov.covered_on_net) == (84.03, None)
+
+
+def test_rent_without_vat_follows_the_rate(
+    db_session: Session, rent_visits: None, rent_rows: None
+) -> None:
+    setting = db_session.get(BooksSetting, 1)
+    assert setting is not None
+    setting.income_vat_rate = 0  # e.g. no VAT charged: the same as with it
+    db_session.flush()
+    oct_ = load_rent_month(db_session, date(2026, 10, 1))
+    assert oct_ is not None
+    assert (oct_.take_home_net, oct_.covered_on_net) == (1230, date(2026, 10, 18))
 
 
 @pytest.mark.parametrize(
@@ -162,8 +187,11 @@ def test_period_endpoint_has_rent(
         "rent": 1000.0,
         "take_home": 1230.0,
         "covered_on": "2026-10-18",
+        "take_home_net": 1033.61,
+        "covered_on_net": "2026-10-25",
     }
     assert r.json()["all_time"]["rent_since"] == "2026-10-01"
+    assert r.json()["income_vat_rate"] == 19
 
 
 def test_period_endpoint_without_rent(

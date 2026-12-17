@@ -4,6 +4,11 @@
  * Every rate still comes from the API (SQL, ADR-003, MIN_N). This module only
  * formats numbers, compares two periods the API already returned, and picks
  * what to say about them. No metric is computed here.
+ *
+ * One conversion happens here: Home shows money without VAT (#269), because
+ * the VAT inside prices isn't the groomer's to spend. The API sends prices as
+ * charged plus the rate (Money settings); `withoutVat` takes it out, the same
+ * rule Money uses. Rent figures come from the API already without VAT.
  */
 
 import type {
@@ -29,6 +34,49 @@ import {
 // ---------------------------------------------------------------------------
 // Numbers
 // ---------------------------------------------------------------------------
+
+/** €119 at 19% → €100: the VAT inside a price taken out. */
+export function withoutVat(amount: number, rate: number): number {
+  return (amount * 100) / (100 + rate)
+}
+
+function rateWithoutVat(mv: MetricValue, rate: number): MetricValue {
+  return mv.value === null ? mv : { ...mv, value: withoutVat(mv.value, rate) }
+}
+
+/** A period's amounts without VAT; counts and minutes stay as they are. */
+export function summaryWithoutVat(s: PeriodSummary, rate: number): PeriodSummary {
+  return {
+    ...s,
+    revenue_ex_tip: withoutVat(s.revenue_ex_tip, rate),
+    revenue_inc_tip: withoutVat(s.revenue_inc_tip, rate),
+    eur_per_hour_ex_tip: rateWithoutVat(s.eur_per_hour_ex_tip, rate),
+    eur_per_hour_inc_tip: rateWithoutVat(s.eur_per_hour_inc_tip, rate),
+  }
+}
+
+/** One coat row's €/hour without VAT. */
+export function cellWithoutVat(c: EurPerHourCell, rate: number): EurPerHourCell {
+  return {
+    ...c,
+    revenue_ex_tip: c.revenue_ex_tip === null ? null : withoutVat(c.revenue_ex_tip, rate),
+    revenue_inc_tip: c.revenue_inc_tip === null ? null : withoutVat(c.revenue_inc_tip, rate),
+    eur_per_hour_ex_tip: rateWithoutVat(c.eur_per_hour_ex_tip, rate),
+    eur_per_hour_inc_tip: rateWithoutVat(c.eur_per_hour_inc_tip, rate),
+  }
+}
+
+/** The rent month without VAT, when the API sent those figures. */
+export function rentWithoutVat(rent: RentMonth): RentMonth {
+  if (rent.take_home_net == null) return rent
+  return { ...rent, take_home: rent.take_home_net, covered_on: rent.covered_on_net ?? null }
+}
+
+/** "€1,240", "−€80": a real minus sign for money that went out. */
+export function formatSignedMoney(n: number): string {
+  const rounded = Math.round(n)
+  return rounded < 0 ? `−${formatMoney(-rounded)}` : formatMoney(rounded)
+}
 
 export function formatMoney(n: number): string {
   return new Intl.NumberFormat(undefined, {
@@ -62,6 +110,12 @@ export type Delta = {
 
 function dirOf(n: number): Delta['dir'] {
   return n > 0 ? 'up' : n < 0 ? 'down' : 'same'
+}
+
+/** A money change, rounded to euros: "€60" up, or "same". */
+export function moneyDelta(now: number, before: number): Delta {
+  const diff = Math.round(now - before)
+  return diff === 0 ? { text: 'same', dir: 'same' } : { text: formatMoney(Math.abs(diff)), dir: dirOf(diff) }
 }
 
 export type SummaryDeltas = {
@@ -317,13 +371,13 @@ export function rentLine(rent: RentMonth): RentLine {
 
 /** All time: "Rent since October: €2,600 · €1,040 left after rent". */
 export function afterRentLine(allTime: AllTimeOut): string | null {
-  if (allTime.rent_since == null || allTime.rent_paid == null || allTime.after_rent == null) {
+  // Without VAT when the API sent it (#269), like the rest of Home.
+  const after = allTime.after_rent_net ?? allTime.after_rent
+  if (allTime.rent_since == null || allTime.rent_paid == null || after == null) {
     return null
   }
   const since = parseISODate(allTime.rent_since).toLocaleDateString(undefined, { month: 'long' })
   const left =
-    allTime.after_rent >= 0
-      ? `${formatMoney(allTime.after_rent)} left after rent`
-      : `${formatMoney(-allTime.after_rent)} still to cover`
+    after >= 0 ? `${formatMoney(after)} left after rent` : `${formatMoney(-after)} still to cover`
   return `Rent since ${since}: ${formatMoney(allTime.rent_paid)} · ${left}`
 }

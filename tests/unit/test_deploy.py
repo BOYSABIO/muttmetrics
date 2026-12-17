@@ -99,7 +99,9 @@ def test_proxy_check_treats_no_answer_as_zero(monkeypatch):
 # --- 0.7.1: the page itself must be servable --------------------------------
 
 
-@pytest.mark.skipif(not hasattr(__import__("os"), "umask"), reason="POSIX umask")
+# Windows has os.umask, but it does nothing useful (it always reads back 0), so
+# checking for the function isn't enough: the box is Linux, and so is CI.
+@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX umask (the box is Linux)")
 def test_spa_builds_under_umask_022_and_restores_the_shells(monkeypatch):
     """0.7.0 deployed from a shell with `umask 077`: dist/ came out owner-only
     and Caddy (another user) answered 403. The build now runs under 022."""

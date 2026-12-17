@@ -142,7 +142,12 @@ export type CreatedOwner = {
   email?: string | null
 }
 export type CreatedPet = { pet_id: number; name: string; species: Species }
-export type CreatedVisit = { visit_id: number }
+export type CreatedVisit = {
+  visit_id: number
+  /** What the groom put in the books as income (price + tip), null if nothing. */
+  income_in_books?: number | null
+  paid_with?: 'cash' | 'card' | null
+}
 
 /** One hit from GET /owners?q= (#191). */
 export type OwnerSearchItem = {
@@ -195,6 +200,8 @@ export type VisitDetail = {
   days_since_last: number | null
   predicted_min_p50: number | null
   predicted_min_p90: number | null
+  paid_with?: 'cash' | 'card' | null
+  income_in_books?: number | null
 }
 
 // --- metrics (#156 / #170 / #178) ---
@@ -303,6 +310,8 @@ export type MetricsPeriodOut = MetricsPeriodBlock & {
   all_time?: AllTimeOut | null
   /** The month the range has reached, against its rent; null when no rent is set. */
   rent?: RentMonth | null
+  /** The VAT inside prices (Money settings): Home shows amounts without it. */
+  income_vat_rate?: number
 }
 
 export type AllTimeOut = {
@@ -313,6 +322,8 @@ export type AllTimeOut = {
   rent_since?: string | null
   rent_paid?: number | null
   after_rent?: number | null
+  /** The same, revenue without VAT (#269). */
+  after_rent_net?: number | null
 }
 
 /** One month against its rent (#229). Rent is due on the 1st. */
@@ -323,6 +334,9 @@ export type RentMonth = {
   take_home: number
   /** First day the take-home reached the rent; null while it hasn't. */
   covered_on: string | null
+  /** The same without the VAT inside prices (what Home shows, #269). */
+  take_home_net?: number | null
+  covered_on_net?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -390,7 +404,7 @@ async function getJson<T>(path: string): Promise<T> {
   return (await readJson(res)) as T
 }
 
-async function sendJson<T>(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<T> {
+async function sendJson<T>(method: 'POST' | 'PATCH' | 'PUT', path: string, body: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
     headers: jsonHeaders(),
@@ -611,4 +625,249 @@ export function fetchMetricsPeriod(
     buffer_minutes: String(bufferMinutes),
   })
   return getJson(`/metrics/period?${params}`)
+}
+
+// ---------------------------------------------------------------------------
+// Money (#268): expenses, owner money, corrections, documents (receipts)
+// ---------------------------------------------------------------------------
+
+export type MoneyAccount = 'cash' | 'bank' | 'owner'
+export type VatRate = 0 | 7 | 19
+export type NoReceiptReason = 'not_given' | 'lost' | 'later' | 'self_made'
+
+export type LedgerCategory = {
+  category_id: number
+  slug: string
+  name_en: string
+  name_de: string
+  default_vat_rate: number
+  sort_order: number
+}
+
+export type MoneySetup = {
+  starts_on: string
+  bank_enabled: boolean
+  today: string
+  categories: LedgerCategory[]
+  /** VAT inside groom prices and tips. */
+  income_vat_rate: VatRate
+  /** Whether the cash box's starting amount (or a first count) exists. */
+  opening_set: boolean
+  last_count: CashCount | null
+}
+
+export type CashCount = {
+  count_id: number
+  counted_on: string
+  counted: string
+  expected: string
+  difference: string
+  note: string | null
+}
+
+export type CashExplain = 'owner_draw' | 'owner_contribution' | 'difference'
+
+export type FileRef = { file_id: number; content_type: string }
+
+/** The paper behind an entry: our filing number (B-2026-0001) and its files. */
+export type DocumentRef = {
+  document_id: number
+  number: string | null
+  kind: string
+  /** The number printed by the shop, if it was kept. */
+  external_number: string | null
+  files: FileRef[]
+}
+
+/** Amounts come as strings ("11.90") so no cent is lost on the way. */
+export type LedgerEntry = {
+  entry_id: number
+  group_key: string
+  happened_on: string
+  entered_at: string
+  account: MoneyAccount
+  direction: 'in' | 'out'
+  kind: string
+  gross: string
+  vat_rate: string | null
+  vat_amount: string
+  net: string
+  category_id: number | null
+  category_name: string | null
+  counterparty: string | null
+  /** Full name and address of who was paid (self-made receipts). */
+  counterparty_address: string | null
+  /** "What was it for?" */
+  note: string | null
+  no_receipt_reason: NoReceiptReason | null
+  reverses_id: number | null
+  reason: string | null
+  reversed_by: number | null
+  external_ref: string | null
+  document: DocumentRef | null
+  /** Income from a groom: its visit and a label like "Rex · Full groom". */
+  visit_id: number | null
+  visit_label: string | null
+}
+
+export type MonthTotals = {
+  income_gross: string
+  income_vat: string
+  income_net: string
+  expenses_gross: string
+  expenses_vat: string
+  expenses_net: string
+  /** Income minus expenses, both without VAT. */
+  profit: string
+  /** VAT on grooms minus VAT on receipts; negative means money back. */
+  vat_to_pay: string
+  /** What the books say is in the cash box at the end of the month (or today). */
+  cash_box: string
+  grooms: number
+  /** Expenses saved as "I'll add it later" whose receipt isn't attached yet. */
+  receipts_to_follow: number
+  /** Owner money this month: put in (incl. costs paid from own money) / taken out. */
+  owner_in: string
+  owner_out: string
+}
+
+export type MoneyEntries = {
+  month: string
+  start: string
+  end: string
+  totals: MonthTotals
+  entries: LedgerEntry[]
+  /** Older groups left to load (with a limit). */
+  has_more: boolean
+}
+
+export type MoneySaved = {
+  group_key: string
+  entries: LedgerEntry[]
+  /** Our filing number, to write on the paper. */
+  document_number: string | null
+}
+
+export type Counterparty = {
+  name: string
+  category_id: number | null
+  vat_rate: string | null
+  last_used: string
+}
+
+export type ExpenseLine = { gross: string; vat_rate: VatRate; vat_amount?: string }
+
+export type ExpenseBody = {
+  happened_on: string
+  paid_with: MoneyAccount
+  category_id: number
+  counterparty: string
+  counterparty_address?: string | null
+  note?: string | null
+  lines: ExpenseLine[]
+  no_receipt_reason?: NoReceiptReason | null
+  existing_document_id?: number | null
+  external_number?: string | null
+}
+
+export function fetchMoneySetup(): Promise<MoneySetup> {
+  return getJson('/money/setup')
+}
+
+/** A range's entries (start/end inclusive); `limit` counts groups, newest first. */
+export function fetchMoneyEntries(
+  range: { start: string; end: string },
+  filters: {
+    kind?: MoneyKind | null
+    categoryId?: number | null
+    q?: string
+    toFollow?: boolean
+  } = {},
+  limit: number | null = null,
+): Promise<MoneyEntries> {
+  const params = new URLSearchParams({ start: range.start, end: range.end })
+  if (filters.kind) params.set('kind', filters.kind)
+  if (filters.categoryId != null) params.set('category_id', String(filters.categoryId))
+  if (filters.q) params.set('q', filters.q)
+  if (filters.toFollow) params.set('to_follow', 'true')
+  if (limit !== null) params.set('limit', String(limit))
+  return getJson(`/money/entries?${params}`)
+}
+
+export type MoneyKind = 'income' | 'expense' | 'owner' | 'cash'
+
+/** Any range's money (Home): the same figures as Money's month. */
+export type PeriodMoney = {
+  start: string
+  end: string
+  /** Nothing before this is in the books. */
+  books_start: string
+  income_vat_rate: VatRate
+  totals: MonthTotals
+}
+
+/** start/end inclusive; both left out: from the books' start to today. */
+export function fetchMoneySummary(start?: string, end?: string): Promise<PeriodMoney> {
+  const params = new URLSearchParams()
+  if (start) params.set('start', start)
+  if (end) params.set('end', end)
+  const query = params.toString()
+  return getJson(`/money/summary${query ? `?${query}` : ''}`)
+}
+
+export function saveMoneySettings(incomeVatRate: VatRate): Promise<MoneySetup> {
+  return sendJson('PUT', '/money/settings', { income_vat_rate: incomeVatRate })
+}
+
+export function saveOpeningCash(amount: string): Promise<MoneySaved> {
+  return sendJson('POST', '/money/opening', { amount })
+}
+
+export function fetchCashExpected(on: string): Promise<CashCount> {
+  return getJson(`/money/cash-expected?on=${on}`)
+}
+
+export function countCash(body: {
+  counted_on: string
+  counted: string
+  explain?: CashExplain | null
+  note?: string | null
+}): Promise<CashCount> {
+  return sendJson('POST', '/money/cash-count', body)
+}
+
+export function fetchCounterparties(): Promise<Counterparty[]> {
+  return getJson('/money/counterparties')
+}
+
+export function saveExpense(body: ExpenseBody, receipt: File | null): Promise<MoneySaved> {
+  const form = new FormData()
+  form.append('data', JSON.stringify(body))
+  if (receipt !== null) form.append('receipt', receipt)
+  return uploadFile('/money/expenses', form)
+}
+
+export function saveOwnerMoney(body: {
+  happened_on: string
+  direction: 'in' | 'out'
+  account: 'cash' | 'bank'
+  amount: string
+  note?: string | null
+}): Promise<MoneySaved> {
+  return sendJson('POST', '/money/owner', body)
+}
+
+export function reverseEntry(entryId: number, reason: string): Promise<MoneySaved> {
+  return sendJson('POST', `/money/entries/${entryId}/reverse`, { reason })
+}
+
+export function attachReceipt(entryId: number, receipt: File): Promise<MoneySaved> {
+  const form = new FormData()
+  form.append('receipt', receipt)
+  return uploadFile(`/money/entries/${entryId}/receipt`, form)
+}
+
+/** Plain <img>/<a> work: the /api proxy adds the key (#194). */
+export function fileUrl(fileId: number, thumb = false): string {
+  return `/api/money/files/${fileId}${thumb ? '?size=thumb' : ''}`
 }

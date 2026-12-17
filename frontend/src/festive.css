@@ -98,7 +98,7 @@ html[data-festive='on'] .saved-week::before {
 }
 
 /* ------------------------------------------------------------------ */
-/* A little snow in the air (Festive.tsx)                               */
+/* A little snow in the air (Snowfall.tsx)                              */
 /* ------------------------------------------------------------------ */
 
 .snowfall {
@@ -112,7 +112,7 @@ html[data-festive='on'] .saved-week::before {
 .snowfall i {
   position: absolute;
   top: -8px;
-  background: #fff;
+  background: var(--field);
   box-shadow: 0 0 0 1px rgba(35, 29, 22, 0.16);
   animation: xmas-fall var(--fall, 12s) linear var(--delay, 0s) infinite;
 }
@@ -145,7 +145,7 @@ html[data-festive='on'] .saved-piece-clay {
 }
 
 html[data-festive='on'] .saved-piece-ink {
-  background: #fff;
+  background: var(--field);
   box-shadow: 0 0 0 1px rgba(35, 29, 22, 0.25);
 }
 

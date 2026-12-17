@@ -54,6 +54,10 @@ class Visit(Base):
             "status IS NULL OR status IN ('completed', 'cancelled', 'no_show')",
             name="ck_visit_status",
         ),
+        CheckConstraint(
+            "paid_with IS NULL OR paid_with IN ('cash', 'card')",
+            name="ck_visit_paid_with",
+        ),
         Index("ix_visit_pet_id", "pet_id"),
         Index("ix_visit_owner_id", "owner_id"),
         Index("ix_visit_visit_date", "visit_date"),
@@ -103,6 +107,8 @@ class Visit(Base):
     # Status
     status: Mapped[str | None] = mapped_column(String, nullable=True)
     cancelled_hours_before: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # How the customer paid (#269): cash, or card once the card reader is in use.
+    paid_with: Mapped[str | None] = mapped_column(String, nullable=True)
 
     # When the row was saved (system, set by Postgres): tells a visit logged on the
     # day from one backfilled weeks later (#224). NULL = saved before this column

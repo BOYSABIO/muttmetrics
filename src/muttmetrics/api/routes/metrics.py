@@ -22,6 +22,7 @@ from muttmetrics.api.services.metrics import (
     DEFAULT_BUFFER_MINUTES,
     RECENT_DAYS,
     comparison_range,
+    income_vat_rate,
     load_all_time,
     load_period_metrics,
     load_rent_month,
@@ -107,4 +108,5 @@ def get_metrics_period(
         recent=recent,
         all_time=load_all_time(session, today),
         rent=load_rent_month(session, rent_month_for(start, end, today)),
+        income_vat_rate=income_vat_rate(session),
     )

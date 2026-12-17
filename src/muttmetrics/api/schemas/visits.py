@@ -48,6 +48,8 @@ class CreateVisitRequest(BaseModel):
     tip: float | None = Field(default=None, ge=0)
     shaved_down: bool | None = None
     status: Literal["completed", "cancelled", "no_show"] | None = None
+    # Card only once the card reader (business bank account) is switched on.
+    paid_with: Literal["cash", "card"] | None = None
 
 
 class VisitResponse(BaseModel):
@@ -73,6 +75,9 @@ class VisitResponse(BaseModel):
     days_since_last: int | None = None
     predicted_min_p50: int | None = None
     predicted_min_p90: int | None = None
+    paid_with: Literal["cash", "card"] | None = None
+    # What this groom put in the books as income (price + tip), after the save.
+    income_in_books: float | None = None
 
 
 class PatchVisitRequest(BaseModel):
@@ -99,3 +104,4 @@ class PatchVisitRequest(BaseModel):
     tip: float | None = Field(default=None, ge=0)
     shaved_down: bool | None = None
     status: Literal["completed", "cancelled", "no_show"] | None = None
+    paid_with: Literal["cash", "card"] | None = None

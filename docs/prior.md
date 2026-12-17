@@ -85,7 +85,7 @@ Locked by `tests/unit/test_prior.py::test_walkthrough_example`.
 
 ## Size bands from weight (#171)
 
-Salon bands from the 2026-09 Sebastian pricing conversation (same floors the groomer already uses). Inclusive tops so decimal kg have no gaps:
+Salon bands from the 2026-09 pricing conversation with the groomer (same floors the groomer already uses). Inclusive tops so decimal kg have no gaps:
 
 | Band | Weight rule |
 |------|-------------|

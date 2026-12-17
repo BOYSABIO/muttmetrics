@@ -30,6 +30,7 @@ from muttmetrics.api.schemas.metrics import (
     UtilizationDayOut,
     UtilizationWeekOut,
 )
+from muttmetrics.models import BooksSetting
 
 DEFAULT_BUFFER_MINUTES = 240
 NOT_ENOUGH = "not_enough_data"
@@ -388,8 +389,51 @@ def rent_month_for(start: date, end: date, today: date) -> date:
     return anchor.replace(day=1)
 
 
+def income_vat_rate(session: Session) -> int:
+    """The VAT inside prices (Money settings, #269); 19 until the books exist."""
+    setting = session.get(BooksSetting, 1)
+    return int(setting.income_vat_rate) if setting is not None else 19
+
+
+def without_vat(amount: float, rate: int) -> float:
+    """An amount with the VAT inside it taken out, to the cent."""
+    return round(amount * 100 / (100 + rate), 2)
+
+
+def _covered_without_vat(
+    session: Session, month_start: date, rent: float, rate: int
+) -> date | None:
+    """First day the month's take-home without VAT reached the rent.
+
+    Same visits as metric_rent (completed, priced); only the comparison
+    takes the VAT out, because the VAT isn't the groomer's to spend.
+    """
+    return session.execute(
+        text(
+            """
+            SELECT MIN(d) FROM (
+                SELECT v.visit_date AS d,
+                       SUM(SUM(v.final_price + COALESCE(v.tip, 0)))
+                           OVER (ORDER BY v.visit_date) AS so_far
+                FROM visit v
+                WHERE (v.status IS NULL OR v.status = 'completed')
+                  AND v.final_price IS NOT NULL
+                  AND v.visit_date >= :m
+                  AND v.visit_date < (CAST(:m AS date) + interval '1 month')::date
+                GROUP BY v.visit_date
+            ) running
+            WHERE so_far * 100 / (100 + :rate) >= :rent
+            """
+        ),
+        {"m": month_start, "rate": rate, "rent": rent},
+    ).scalar()
+
+
 def load_rent_month(session: Session, month_start: date) -> RentMonthOut | None:
-    """One month against its rent via metric_rent(); None when no rent is set."""
+    """One month against its rent via metric_rent(); None when no rent is set.
+
+    ``take_home_net`` / ``covered_on_net`` are the same without VAT (Home).
+    """
     row = (
         session.execute(
             text(
@@ -405,11 +449,15 @@ def load_rent_month(session: Session, month_start: date) -> RentMonthOut | None:
     )
     if row is None or row["rent"] is None or row["rent"] <= 0:
         return None
+    rate = income_vat_rate(session)
+    rent = float(row["rent"])
     return RentMonthOut(
         month_start=row["month_start"],
-        rent=float(row["rent"]),
+        rent=rent,
         take_home=float(row["take_home"]),
         covered_on=row["covered_on"],
+        take_home_net=without_vat(float(row["take_home"]), rate),
+        covered_on_net=_covered_without_vat(session, row["month_start"], rent, rate),
     )
 
 
@@ -453,11 +501,18 @@ def load_all_time(session: Session, today: date) -> AllTimeOut | None:
         .first()
     )
     has_rent = rent is not None and rent["rent_since"] is not None
+    summary = _load_summary(session, first, today)
+    net_left = (
+        without_vat(summary.revenue_inc_tip, income_vat_rate(session)) - float(rent["rent_paid"])
+        if has_rent
+        else None
+    )
     return AllTimeOut(
         first_visit_date=first,
         through=today,
-        summary=_load_summary(session, first, today),
+        summary=summary,
         rent_since=rent["rent_since"] if has_rent else None,
         rent_paid=float(rent["rent_paid"]) if has_rent else None,
         after_rent=float(rent["after_rent"]) if has_rent else None,
+        after_rent_net=round(net_left, 2) if net_left is not None else None,
     )
