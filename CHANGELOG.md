@@ -10,7 +10,9 @@ Do **not** put client names, phone numbers, prices, or salon counts in this file
 
 ## [Unreleased]
 
-A calmer Home and Money, and dark mode put right. Screens only: no migration, nothing about how money is booked or counted changes.
+## [0.12.1] — 2026-12-17
+
+A calmer Home and Money, and dark mode put right. Screens only: no migration, nothing to do on the box beyond the deploy.
 
 ### Changed
 
@@ -351,7 +353,11 @@ baseline the groomer's screen and `/health` can name.
 
 - Insecure / short `API_KEY` values refused at API (and proxy) startup
 
-[Unreleased]: https://github.com/BOYSABIO/muttmetrics/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/BOYSABIO/muttmetrics/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/BOYSABIO/muttmetrics/releases/tag/v0.12.1
+[0.12.0]: https://github.com/BOYSABIO/muttmetrics/releases/tag/v0.12.0
+[0.11.0]: https://github.com/BOYSABIO/muttmetrics/releases/tag/v0.11.0
+[0.10.1]: https://github.com/BOYSABIO/muttmetrics/releases/tag/v0.10.1
 [0.10.0]: https://github.com/BOYSABIO/muttmetrics/releases/tag/v0.10.0
 [0.9.0]: https://github.com/BOYSABIO/muttmetrics/releases/tag/v0.9.0
 [0.8.0]: https://github.com/BOYSABIO/muttmetrics/releases/tag/v0.8.0
