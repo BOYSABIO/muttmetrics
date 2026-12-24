@@ -268,11 +268,13 @@ export function Books({ intent = null }: { intent?: BooksIntent | null }) {
   }
 
   const thisYear = Number(setup.today.slice(0, 4))
-  const countAge = sinceCount(setup)
   const groups = data ? groupEntries(data.entries) : []
   const filtered =
     filters.kind !== null || filters.categoryId !== null || filters.q !== '' || filters.toFollow
   const totals = data?.totals ?? null
+  // A box can't hold less than nothing: something wasn't written down.
+  const belowZero = totals !== null && Number(totals.cash_box) < 0
+  const countAge = belowZero ? { text: 'count the cash', due: true } : sinceCount(setup)
   const vat = totals ? Number(totals.vat_to_pay) : 0
   const kindSelect = (
     <>

@@ -113,7 +113,7 @@ export function PeriodHeader({
         <h1>{title}</h1>
         <PeriodPicker period={period} allLabel={allLabel} />
       </div>
-      {/* The way back lives on this line so showing it never moves the controls. */}
+      {/* The way back is under the controls, so showing it never moves them. */}
       <div className="this-week-meta-row">
         {meta ? <p className="step-meta">{meta}</p> : null}
         {period.away && (

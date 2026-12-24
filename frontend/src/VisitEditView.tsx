@@ -9,11 +9,14 @@ import {
   type VisitDetail,
 } from './api'
 import { ConditionPicker } from './ConditionPicker'
+import { todayISODate } from './dates'
 import { MoneyFields } from './MoneyFields'
+import { DateLine } from './MoneyForm'
 import { changedFrom, parseMoney, quoteToSave, type Money } from './money'
 import { PageBack } from './PageBack'
 import { PixelDog } from './PixelDogs'
 import { ListSkeleton, Toast } from './ui'
+import { useUnsaved } from './unsaved'
 
 const STATUS_OPTIONS = [
   { value: '', label: '—' },
@@ -86,7 +89,6 @@ type VisitEditViewProps = {
   visitId: number
   petName: string
   onBack: () => void
-  /** After save or delete — parent reloads the dog profile. */
   /** After a save or a delete; `message` says which, for the screen behind. */
   onDone: (message: string) => void
 }
@@ -134,6 +136,17 @@ export function VisitEditView({
 
   function set<K extends keyof VisitForm>(key: K, value: VisitForm[K]): void {
     setForm((f) => (f === null ? f : { ...f, [key]: value }))
+  }
+
+  const dirty =
+    form !== null &&
+    visit !== null &&
+    JSON.stringify(form) !== JSON.stringify(formFromVisit(visit))
+  useUnsaved(dirty)
+
+  function leave(): void {
+    if (dirty && !window.confirm('Leave without saving your changes?')) return
+    onBack()
   }
 
   async function save(): Promise<void> {
@@ -232,7 +245,7 @@ export function VisitEditView({
     <>
       <Toast message={message} onClear={() => setMessage('')} />
       <section className="panel profile-panel">
-        <PageBack onClick={onBack} disabled={isBusy} />
+        <PageBack onClick={leave} disabled={isBusy} />
         <header className="profile-hero profile-hero-owner">
           <div className="profile-hero-text">
             <h2>Edit visit</h2>
@@ -254,16 +267,16 @@ export function VisitEditView({
           <div className="profile-block">
             <h3 className="profile-section">When</h3>
             <div className="field-stack rows">
-              <div className="field">
-                <label htmlFor="edit_visit_date">Visit date</label>
-                <input
-                  id="edit_visit_date"
-                  type="date"
-                  value={form.visitDate}
-                  onChange={(e) => set('visitDate', e.target.value)}
-                  disabled={isBusy}
-                />
-              </div>
+              <DateLine
+                id="edit_visit_date"
+                label="Date"
+                value={form.visitDate}
+                onChange={(next) => set('visitDate', next)}
+                min="2000-01-01"
+                max={todayISODate()}
+                today={todayISODate()}
+                disabled={isBusy}
+              />
               <div className="field">
                 <label htmlFor="edit_minutes">Minutes</label>
                 <input
@@ -398,17 +411,21 @@ export function VisitEditView({
           </button>
         </div>
 
-        <div className="actions action-bar">
-          <button
-            type="submit"
-            form="visit-edit-form"
-            className={isBusy ? 'primary btn-busy' : 'primary'}
-            aria-busy={isBusy}
-            disabled={isBusy}
-          >
-            Save changes
-          </button>
-        </div>
+        {/* Only when there's something to save: it covers the page. */}
+        {dirty && (
+          <div className="actions action-bar">
+            <span className="action-bar-note">Unsaved changes</span>
+            <button
+              type="submit"
+              form="visit-edit-form"
+              className={isBusy ? 'primary btn-busy' : 'primary'}
+              aria-busy={isBusy}
+              disabled={isBusy}
+            >
+              Save changes
+            </button>
+          </div>
+        )}
       </section>
     </>
   )

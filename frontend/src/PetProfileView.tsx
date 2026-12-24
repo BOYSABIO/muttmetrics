@@ -17,6 +17,7 @@ import { conditionWord } from './condition'
 import { PageBack } from './PageBack'
 import { withTransition } from './motion'
 import { Toast } from './ui'
+import { okToLeave, useUnsaved } from './unsaved'
 import { ChoiceChips, YesNo } from './ChoiceChips'
 import {
   COAT_THICKNESS,
@@ -228,16 +229,34 @@ export function PetProfileView({
           }
         }
 
+  const weightTyped = form.weightKg.trim() !== ''
+  const parsedWeight = parseWeightKg(form.weightKg)
+  const dirty =
+    parsedWeight === 'invalid' ||
+    Object.keys(
+      changedFields(
+        payloadFromForm(formFromProfile(profile), weightOf(profile)),
+        payloadFromForm(form, parsedWeight),
+      ),
+    ).length > 0
+  useUnsaved(dirty)
+
   function show(updated: PetProfile): void {
     setProfile(updated)
     setForm(formFromProfile(updated))
+  }
+
+  /** News about the pet from elsewhere (a visit, a photo) leaves half-typed changes alone. */
+  function refresh(updated: PetProfile): void {
+    if (dirty) setProfile(updated)
+    else show(updated)
   }
 
   async function reloadAfterVisitChange(done: string): Promise<void> {
     withTransition(() => setEditingVisitId(null), 'back')
     try {
       const updated = await fetchPetProfile(profile.pet_id)
-      show(updated)
+      refresh(updated)
       setMessage(done)
       onSaved()
     } catch (err) {
@@ -298,7 +317,7 @@ export function PetProfileView({
     setMessage('Uploading photo…')
     try {
       await uploadPetProfilePhoto(profile.pet_id, file)
-      show(await fetchPetProfile(profile.pet_id))
+      refresh(await fetchPetProfile(profile.pet_id))
       setMessage('Photo updated')
       onSaved()
     } catch (error) {
@@ -308,17 +327,6 @@ export function PetProfileView({
       setIsBusy(false)
     }
   }
-
-  const weightTyped = form.weightKg.trim() !== ''
-  const parsedWeight = parseWeightKg(form.weightKg)
-  const dirty =
-    parsedWeight === 'invalid' ||
-    Object.keys(
-      changedFields(
-        payloadFromForm(formFromProfile(profile), weightOf(profile)),
-        payloadFromForm(form, parsedWeight),
-      ),
-    ).length > 0
 
   // The four facts the estimate (and later the model) leans on most.
   const basicsFilled = [
@@ -359,8 +367,7 @@ export function PetProfileView({
   }
 
   function leave(): void {
-    if (dirty && !window.confirm('Leave without saving your changes?')) return
-    onBack()
+    if (okToLeave()) onBack()
   }
 
   return (
@@ -385,7 +392,7 @@ export function PetProfileView({
               className="linkish"
               disabled={isBusy}
               onClick={() => {
-                onOpenOwner(profile.owner.owner_id)
+                if (okToLeave()) onOpenOwner(profile.owner.owner_id)
               }}
             >
               {profile.owner.name}
@@ -411,6 +418,7 @@ export function PetProfileView({
               className="primary profile-hero-action"
               disabled={isBusy}
               onClick={() => {
+                if (!okToLeave()) return
                 onStartVisit({
                   pet_id: profile.pet_id,
                   owner_id: profile.owner_id,
@@ -698,18 +706,21 @@ export function PetProfileView({
           </div>
         </form>
 
-        <div className="actions action-bar">
-          {dirty && <span className="action-bar-note">Unsaved changes</span>}
-          <button
-            type="submit"
-            form="dog-profile-form"
-            className={isBusy ? 'primary btn-busy' : 'primary'}
-            aria-busy={isBusy}
-            disabled={isBusy}
-          >
-            Save changes
-          </button>
-        </div>
+        {/* Only when there's something to save: it covers the page. */}
+        {dirty && (
+          <div className="actions action-bar">
+            <span className="action-bar-note">Unsaved changes</span>
+            <button
+              type="submit"
+              form="dog-profile-form"
+              className={isBusy ? 'primary btn-busy' : 'primary'}
+              aria-busy={isBusy}
+              disabled={isBusy}
+            >
+              Save changes
+            </button>
+          </div>
+        )}
       </section>
     </>
   )

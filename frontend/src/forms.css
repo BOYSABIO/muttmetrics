@@ -307,6 +307,16 @@ textarea:focus {
   padding-inline: 0;
 }
 
+.profile-block .field-stack.rows {
+  gap: 0;
+}
+
+/* The shaded total keeps its own margins; it has a colour, so it needs them. */
+.profile-block .rows.rows > .money-total,
+.profile-block .rows.rows > .money-warning {
+  padding-inline: 0.75rem;
+}
+
 
 /* A date that is nearly always today, outside a list. */
 .field.field-line {
@@ -353,6 +363,14 @@ textarea:focus {
 
 .visit-details .photo-picker {
   order: 4;
+}
+
+/* The photo is one more part of the form: the same soft frame as the lists. */
+.app-capture .photo-picker {
+  margin: 0;
+  border: var(--field-edge);
+  background: var(--field);
+  box-shadow: none;
 }
 
 /* Computer: two columns that each stack on their own, so a short list never
@@ -456,6 +474,17 @@ textarea:focus {
 .books-form .books-block + .books-block {
   padding-top: 0;
   border-top: none;
+}
+
+/* Edit visit: the third card takes the whole row, not half of one. */
+@media (min-width: 768px) {
+  #visit-edit-form > .profile-block:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  #visit-edit-form > .profile-block:last-child:nth-child(odd) .condition-picker {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 /* 4. Dropdowns ---------------------------------------------------------- */

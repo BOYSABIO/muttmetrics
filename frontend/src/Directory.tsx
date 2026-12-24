@@ -30,6 +30,8 @@ type DirectoryProps = {
 export function Directory({ onStartVisit }: DirectoryProps) {
   const [message, setMessage] = useState('')
   const [query, setQuery] = useState('')
+  // Only the pets whose profile still has a gap (#247).
+  const [onlyMissing, setOnlyMissing] = useState(false)
   const [results, setResults] = useState<PetSearchItem[]>([])
   const [breeds, setBreeds] = useState<BreedListItem[]>([])
   const [isBusy, setIsBusy] = useState(false)
@@ -43,7 +45,7 @@ export function Directory({ onStartVisit }: DirectoryProps) {
   // The pet whose photo travels between its row and its profile (motion.css).
   const [morphPetId, setMorphPetId] = useState<number | null>(null)
 
-  const filtered = useMemo(() => {
+  const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (q === '') return results
     return results.filter(
@@ -52,6 +54,10 @@ export function Directory({ onStartVisit }: DirectoryProps) {
         d.owner_name.toLowerCase().includes(q),
     )
   }, [query, results])
+  const needBasics = matches.filter((d) => d.basics_missing.length > 0)
+  // Filled in the last one? Then there's nothing left to filter by.
+  const missingOn = onlyMissing && needBasics.length > 0
+  const filtered = missingOn ? needBasics : matches
 
   useEffect(() => {
     void (async () => {
@@ -124,8 +130,6 @@ export function Directory({ onStartVisit }: DirectoryProps) {
     }, 'back')
   }
 
-  const needBasics = filtered.filter((d) => d.basics_missing.length > 0).length
-
   const status = (
     <>
       <Toast message={message} onClear={() => setMessage('')} />
@@ -176,6 +180,7 @@ export function Directory({ onStartVisit }: DirectoryProps) {
     <>
       {status}
       <section className="panel home-panel">
+        <h1 className="page-title">Clients</h1>
         <div className="search-bar">
           <label className="visually-hidden" htmlFor="directory_dog_search">
             Search clients
@@ -209,23 +214,30 @@ export function Directory({ onStartVisit }: DirectoryProps) {
         ) : filtered.length === 0 ? (
           <p className="step-meta empty-state">
             {results.length === 0
-              ? 'No clients yet — tap + to start a visit.'
-              : 'No matches.'}
+              ? 'No clients yet. They appear here with their first visit.'
+              : `Nobody called “${query.trim()}”.`}
           </p>
         ) : (
           <>
-            <div className="client-list-head" aria-hidden>
+            <div className="client-list-head">
               <span>
                 {filtered.length} {filtered.length === 1 ? 'pet' : 'pets'}
-                {needBasics > 0 && (
-                  <span className="client-list-need">
-                    {' · '}
-                    <BasicsPips missing={['size']} legend />
-                    {needBasics} missing basics
-                  </span>
-                )}
               </span>
-              <span>Last visit</span>
+              {needBasics.length > 0 && (
+                <button
+                  type="button"
+                  className="client-list-need"
+                  aria-pressed={missingOn}
+                  title="Breed, size, coat, handling: a filled square is known, a hollow one isn't"
+                  onClick={() => setOnlyMissing(!missingOn)}
+                >
+                  <BasicsPips missing={['size']} legend />
+                  {missingOn ? 'Show all' : `${needBasics.length} missing basics`}
+                </button>
+              )}
+              <span className="client-list-last" aria-hidden>
+                Last visit
+              </span>
             </div>
             <ul className="dir-card-list client-list">
               {filtered.map((dog) => (

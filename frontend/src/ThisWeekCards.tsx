@@ -128,7 +128,6 @@ export function HeroCard({
   /** The books for the period before, to compare profit with. */
   previousBooks?: PeriodMoney | null
 }) {
-  const rentSince = mode === 'all' && allTime ? afterRent(allTime) : null
   const deltas = mode === 'all' ? null : summaryDeltas(summary, previous)
   const tips = summary.revenue_inc_tip - summary.revenue_ex_tip
   const rate = rateText(summary.eur_per_hour_inc_tip)
@@ -154,7 +153,6 @@ export function HeroCard({
   const value = useCountUp(headline, 'hero.headline')
   const grooms = useCountUp(summary.visit_count, 'hero.grooms')
   const rateValue = useCountUp(summary.eur_per_hour_inc_tip.value ?? 0, 'hero.rate')
-  const rentNow = mode !== 'all' && rent ? rentLine(rent) : null
   return (
     <section className="tw-headlines" aria-label={aria}>
       {/* The wrapper only gives the guard dog an edge to look over: he keeps
@@ -212,77 +210,88 @@ export function HeroCard({
             sub={rate === null ? `after ${minN} grooms` : null}
           />
         </div>
-        {/* Where things stand, whatever the period: the cash, the rent, and the
-            hours groomed since day one (they count towards the master title). */}
-        <div className="tw-panel">
-          {inBooks ? (
-            <Stat
-              title="Cash box"
-              value={formatSignedMoney(Number(books.totals.cash_box))}
-              sub={
-                mode !== 'all' && books.end < todayISODate()
-                  ? `on ${formatShortDate(books.end)}`
-                  : 'in the box now'
-              }
-            />
-          ) : null}
-          {rent && rentNow ? (
-            <Stat
-              className={`tw-rent${rentNow.covered ? ' tw-rent-covered' : ''}`}
-              title={`${parseISODate(rent.month_start).toLocaleDateString(undefined, { month: 'short' })} rent`}
-              value={rentNow.covered ? 'Covered' : rentNow.rest.replace(/ to go$/, '')}
-              unit={rentNow.covered ? undefined : 'to go'}
-              progress={rentNow.progress}
-              sub={rentNow.covered ? rentNow.rest : `of ${formatMoney(rent.rent)}`}
-            />
-          ) : null}
-          {milestone ? (
-            <Stat
-              title="Milestone"
-              value={String(milestone.toGo)}
-              unit={`to ${milestone.next}`}
-              progress={milestone.progress}
-              sub="grooms"
-            />
-          ) : null}
-          {rentSince ? (
-            <Stat
-              title="After rent"
-              value={formatMoney(Math.abs(rentSince.after))}
-              sub={`${rentSince.after >= 0 ? 'left' : 'to cover'} since ${rentSince.since}`}
-            />
-          ) : null}
-          {mode !== 'all' && allTime ? (
-            <Stat
-              title="Total hours"
-              value={formatHours(allTime.summary.groomed_minutes)}
-              sub={`since ${formatShortDate(allTime.first_visit_date)}`}
-            />
-          ) : null}
-        </div>
+        <StandingPanel
+          mode={mode}
+          books={books ?? null}
+          rent={rent ?? null}
+          allTime={allTime ?? null}
+          milestone={milestone}
+        />
       </div>
     </section>
   )
 }
 
 /**
- * Is the rent covered yet? (#229) The month's revenue (without VAT) filling its rent,
- * which is due on the 1st; once covered, what's on top. The guard dog over
- * the card is the one keeping an eye on it. Also on the empty week's card:
- * on a Monday before the first groom, the month's rent still counts.
+ * Where things stand, whatever the period: the cash, the rent, and the hours
+ * groomed since day one (they count towards the master title). Also shown on
+ * its own under an empty period: on a Monday before the first groom, these
+ * are the numbers that still say something.
  */
-export function RentBar({ rent, className }: { rent: RentMonth; className?: string }) {
-  const line = rentLine(rent)
+export function StandingPanel({
+  mode,
+  books,
+  rent,
+  allTime,
+  milestone,
+}: {
+  mode: 'week' | 'month' | 'all'
+  books: PeriodMoney | null
+  rent: RentMonth | null
+  allTime: AllTimeOut | null
+  /** Progress toward the next groom milestone — all-time mode only. */
+  milestone?: { toGo: number; next: number; progress: number }
+}) {
+  const inBooks = books !== null && books.end >= books.books_start
+  const cash = inBooks ? Number(books.totals.cash_box) : 0
+  const past = inBooks && mode !== 'all' && books.end < todayISODate()
+  const rentNow = mode !== 'all' && rent ? rentLine(rent) : null
+  const rentSince = mode === 'all' && allTime ? afterRent(allTime) : null
   return (
-    <div
-      className={`tw-milestone tw-hero-milestone tw-rent${line.covered ? ' tw-rent-covered' : ''}${className ? ` ${className}` : ''}`}
-    >
-      <div className="tw-milestone-track" aria-hidden>
-        <span className="tw-milestone-fill" style={{ width: `${line.progress * 100}%` }} />
-      </div>
-      <p className="tw-milestone-text">
-        {line.month} rent: <strong>{line.main}</strong> · {line.rest}
-      </p>
+    <div className="tw-panel">
+      {inBooks ? (
+        <Stat
+          title="Cash box"
+          value={formatSignedMoney(cash)}
+          // The books' figure, not a count. A box can't hold less than nothing,
+          // so below zero means money went in or out that nobody wrote down.
+          sub={past ? `on ${formatShortDate(books.end)}` : cash < 0 ? 'count the cash' : 'by the books'}
+          className={!past && cash < 0 ? 'tw-stat-due' : undefined}
+        />
+      ) : null}
+      {rent && rentNow ? (
+        <Stat
+          className={`tw-rent${rentNow.covered ? ' tw-rent-covered' : ''}`}
+          title={`${parseISODate(rent.month_start).toLocaleDateString(undefined, { month: 'short' })} rent`}
+          value={rentNow.covered ? 'Covered' : rentNow.rest.replace(/ to go$/, '')}
+          unit={rentNow.covered ? undefined : 'to go'}
+          progress={rentNow.progress}
+          sub={rentNow.covered ? rentNow.rest : `of ${formatMoney(rent.rent)}`}
+        />
+      ) : null}
+      {milestone ? (
+        <Stat
+          title="Milestone"
+          value={String(milestone.toGo)}
+          unit={`to ${milestone.next}`}
+          progress={milestone.progress}
+          sub="grooms"
+        />
+      ) : null}
+      {rentSince ? (
+        <Stat
+          title="After rent"
+          value={formatMoney(Math.abs(rentSince.after))}
+          sub={`${rentSince.after >= 0 ? 'left' : 'to cover'} since ${rentSince.since}`}
+        />
+      ) : null}
+      {mode !== 'all' && allTime ? (
+        <Stat
+          title="Total hours"
+          value={formatHours(allTime.summary.groomed_minutes)}
+          sub={`since ${formatShortDate(allTime.first_visit_date)}`}
+        />
+      ) : null}
     </div>
   )
 }
