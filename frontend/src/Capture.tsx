@@ -6,6 +6,7 @@ import {
   errorMessage,
   fetchMetricsPeriod,
   fetchOwnerProfile,
+  fetchPetProfile,
   listAddOns,
   listServices,
   OwnerNameConflictError,
@@ -14,6 +15,8 @@ import {
   uploadVisitPhoto,
   type AddOnListItem,
   type CreatedOwner,
+  type CreatedPet,
+  type NextTime,
   type PetSearchItem,
   type OwnerConflictCandidate,
   type OwnerPetItem,
@@ -53,6 +56,7 @@ import { ConditionPicker } from './ConditionPicker'
 import { PageBack } from './PageBack'
 import { MoneyFields } from './MoneyFields'
 import { DateLine } from './MoneyForm'
+import { NextTimeCard, NextTimeField, NextTimeMark } from './NextTime'
 import { parseMoney, quoteToSave, type Money } from './money'
 
 function floorMinutes(ms: number): number {
@@ -62,6 +66,11 @@ function floorMinutes(ms: number): number {
 type Mode = 'search' | 'new' | 'visit' | 'after_save'
 
 const WIZARD_STEPS = ['Photo', 'Time', 'Details'] as const
+
+/** One pet on the New client form. `key` keeps its row steady while others go. */
+type NewPet = { key: number; name: string; species: Species }
+
+const blankPet = (key: number): NewPet => ({ key, name: '', species: 'dog' })
 
 type AfterSaveState = {
   owner_id: number
@@ -125,12 +134,16 @@ type CaptureProps = {
 export function Capture({ draft, startPet, onDone }: CaptureProps) {
   const [ownerName, setOwnerName] = useState('')
   const [ownerPhone, setOwnerPhone] = useState('')
-  const [petName, setPetName] = useState('')
+  const [newPets, setNewPets] = useState<NewPet[]>([blankPet(0)])
   const [newPetSpecies, setNewPetSpecies] = useState<Species>('dog')
   const [visitDate, setVisitDate] = useState(draft?.visitDate ?? todayISODate())
   const [actualMinutes, setActualMinutes] = useState(draft?.actualMinutes ?? '')
   const [conditionScore, setConditionScore] = useState(draft?.conditionScore ?? '')
   const [surprise, setSurprise] = useState(draft?.surprise ?? '')
+  const [nextNote, setNextNote] = useState(draft?.nextNote ?? '')
+  // What he wrote to himself after this pet's last groom, with whose it is:
+  // the answer for the previous pet must never show on this one.
+  const [lastNote, setLastNote] = useState<{ petId: number; next: NextTime | null } | null>(null)
   const [message, setMessage] = useState(() =>
     draft === null ? '' : resumeMessage(draft),
   )
@@ -221,6 +234,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
       visitDate,
       conditionScore,
       surprise,
+      nextNote,
       serviceId,
       addOnIds,
       finalPrice,
@@ -241,6 +255,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
     visitDate,
     conditionScore,
     surprise,
+    nextNote,
     intakeFile,
     afterFile,
     serviceId,
@@ -298,6 +313,29 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
       }
     })()
   }, [selectedPet?.species, newPetSpecies])
+
+  // The note for this groom. Asked for by pet, so it's there however the visit
+  // started: the list, the profile, the owner's second pet, a resumed draft.
+  const visitPetId = mode === 'visit' ? (selectedPet?.pet_id ?? null) : null
+  useEffect(() => {
+    if (visitPetId === null) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const profile = await fetchPetProfile(visitPetId)
+        if (!cancelled) setLastNote({ petId: visitPetId, next: profile.next_time })
+      } catch (error) {
+        console.error(error)
+        // Said out loud: a missing note would look like there is none.
+        if (!cancelled) setMessage("Couldn't check for a note from last time.")
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [visitPetId])
+  const noteForNow =
+    lastNote !== null && lastNote.petId === visitPetId ? lastNote.next : null
 
   // Debounced owner search on the new-client screen (#191).
   // Do not clear hits synchronously in the effect (react-hooks/set-state-in-effect);
@@ -371,6 +409,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
   function resetVisitDetails() {
     setConditionScore('')
     setSurprise('')
+    setNextNote('')
     setServiceId('')
     setAddOnIds([])
     setFinalPrice('')
@@ -436,6 +475,9 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
       }
       if (surprise.trim() !== '') {
         visitBody.what_surprised_me = surprise.trim()
+      }
+      if (nextNote.trim() !== '') {
+        visitBody.next_time_note = nextNote.trim()
       }
       if (tipAmount !== null) {
         visitBody.tip = tipAmount
@@ -665,14 +707,27 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
     setMessage('')
   }
 
+  function changeNewPet(key: number, change: Partial<NewPet>): void {
+    setNewPets((all) => all.map((p) => (p.key === key ? { ...p, ...change } : p)))
+  }
+
   async function continueNewClient() {
     if (isBusy) {
       return
     }
     const ownerTyped = ownerName.trim()
-    const dogTyped = petName.trim()
-    if (ownerTyped === '' || dogTyped === '') {
+    // A row left empty was one tap too many, not a mistake to fix.
+    const pets = newPets
+      .map((p) => ({ ...p, name: p.name.trim() }))
+      .filter((p) => p.name !== '')
+    if (ownerTyped === '' || pets.length === 0) {
       setMessage('Enter both an owner name and a pet name.')
+      return
+    }
+    // The server would take the second one for the first, and one would go missing.
+    const names = pets.map((p) => `${p.species} ${p.name.toLowerCase()}`)
+    if (new Set(names).size < names.length) {
+      setMessage('Two pets have the same name. Add something to tell them apart.')
       return
     }
 
@@ -702,7 +757,13 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
         ownerNote = result.created ? 'new owner' : 'existing owner (matched phone)'
       }
 
-      const dog = await createPet(owner.owner_id, dogTyped, newPetSpecies)
+      // One by one, in the order typed. Safe to try again after a failure:
+      // a pet that already exists is reused, not doubled.
+      const created: CreatedPet[] = []
+      for (const pet of pets) {
+        created.push(await createPet(owner.owner_id, pet.name, pet.species))
+      }
+      const [dog, ...others] = created
 
       withTransition(() => {
         setSelectedPet({
@@ -719,14 +780,18 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
         setVisitDate(todayISODate())
         resetTimer()
         setMode('visit')
-        setMessage(`Ready: ${dog.name} · ${owner.name} (${ownerNote})`)
+        setMessage(
+          others.length === 0
+            ? `Ready: ${dog.name} · ${owner.name} (${ownerNote})`
+            : `Ready: ${dog.name} · ${owner.name}. Next: ${others.map((p) => p.name).join(', ')}`,
+        )
         setPendingOwner(null)
         setPickedOwner(null)
         setOwnerHits([])
         setNameConflicts([])
         setOwnerName('')
         setOwnerPhone('')
-        setPetName('')
+        setNewPets([blankPet(0)])
       }, 'forward')
     } catch (error) {
       if (error instanceof OwnerNameConflictError) {
@@ -851,7 +916,9 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
                   >
                     <PetAvatar photoId={dog.avatar_photo_id} name={dog.name} thumb />
                     <div className="dir-card-body">
-                      <span className="dir-card-title">{dog.name}</span>
+                      <span className="dir-card-title">
+                        {dog.name} <NextTimeMark note={dog.next_time_note} />
+                      </span>
                       <span className="dir-card-meta">
                         {speciesLabel(dog.species)} · {dog.owner_name}
                       </span>
@@ -986,23 +1053,54 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
             </>
           )}
 
-          <div className="rows">
-            <SpeciesChips
-              name="new_pet_species"
-              value={newPetSpecies}
-              onChange={setNewPetSpecies}
+          {newPets.map((pet, i) => {
+            const nth = newPets.length > 1 ? ` ${i + 1}` : ''
+            return (
+              <div className="rows" key={pet.key}>
+                <SpeciesChips
+                  name={`new_pet_species_${pet.key}`}
+                  value={pet.species}
+                  onChange={(species) => changeNewPet(pet.key, { species })}
+                  disabled={isBusy}
+                />
+                <div className="field">
+                  <label htmlFor={i === 0 ? 'pet_name' : `pet_name_${pet.key}`}>
+                    Pet name{nth}
+                  </label>
+                  <input
+                    id={i === 0 ? 'pet_name' : `pet_name_${pet.key}`}
+                    type="text"
+                    value={pet.name}
+                    onChange={(e) => changeNewPet(pet.key, { name: e.target.value })}
+                    disabled={isBusy}
+                    autoComplete="off"
+                    autoFocus={i > 0}
+                  />
+                </div>
+              </div>
+            )
+          })}
+          <div className="new-pets-actions">
+            <button
+              type="button"
+              className="linkish"
               disabled={isBusy}
-            />
-            <div className="field">
-              <label htmlFor="pet_name">Pet name</label>
-              <input
-                id="pet_name"
-                type="text"
-                value={petName}
-                onChange={(e) => setPetName(e.target.value)}
+              onClick={() =>
+                setNewPets((all) => [...all, blankPet(Math.max(...all.map((p) => p.key)) + 1)])
+              }
+            >
+              + Another pet
+            </button>
+            {newPets.length > 1 && (
+              <button
+                type="button"
+                className="linkish"
                 disabled={isBusy}
-              />
-            </div>
+                onClick={() => setNewPets((all) => all.slice(0, -1))}
+              >
+                Remove pet {newPets.length}
+              </button>
+            )}
           </div>
           <div className="actions action-bar">
             <button
@@ -1029,7 +1127,11 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
               onClick={() => void continueNewClient()}
               disabled={isBusy}
             >
-              {pickedOwner !== null ? 'Add pet & continue' : 'Continue to visit'}
+              {pickedOwner === null
+                ? 'Continue to visit'
+                : newPets.length > 1
+                  ? 'Add pets & continue'
+                  : 'Add pet & continue'}
             </button>
           </div>
         </section>
@@ -1153,6 +1255,9 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
           {/* The body grows to fill the screen, so the bar below sits at the
               bottom on every step instead of following the content. */}
           <div className="wizard-body">
+          {noteForNow !== null && (
+            <NextTimeCard note={noteForNow.note} writtenOn={noteForNow.visit_date} />
+          )}
           {visitStep === 1 && (
             <PhotoPicker
               label="Before photo"
@@ -1296,6 +1401,13 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
                       onChange={(e) => setSurprise(e.target.value)}
                     />
                   </div>
+                  <NextTimeField
+                    id="next_time_note"
+                    value={nextNote}
+                    onChange={setNextNote}
+                    last={noteForNow?.note ?? null}
+                    disabled={isBusy}
+                  />
                 </div>
               </div>
               <div className="visit-col">

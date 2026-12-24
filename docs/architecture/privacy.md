@@ -178,7 +178,7 @@ Exports land under gitignored `data/exports/`, owner-only (folder `700`, files `
 | Owner name → `Erased client #{id}`; phone, email, notes, area, channel, client-since | Owner row id (FK graph) |
 | Pet name → `Erased pet #{id}`; temperament / mobility / vet notes; fear-trigger free text | Species, breed ids, weight, coat/handling scores, size band |
 | All photos (files + rows via `photo_purge`) | — |
-| Visit free text (`what_surprised_me`, `pivot_reason`) | Visit date, minutes, prices, services, condition scores, predictions |
+| Visit free text (`what_surprised_me`, `next_time_note`, `pivot_reason`) | Visit date, minutes, prices, services, condition scores, predictions |
 
 **Why not hard-delete:** visits are the business record and the training history for M7. Bookkeeping and an anonymous model both need those rows. Anonymise leaves no name/phone/email/notes/photos while preserving useful structure.
 

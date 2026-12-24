@@ -41,6 +41,15 @@ export function IconPlus(props: IconProps) {
   )
 }
 
+/** A slip of paper with a folded corner: a note for this pet's next groom. */
+export function IconNote(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 4h14v10l-6 6H5zM13 20v-6h6M8.5 9h7" />
+    </Svg>
+  )
+}
+
 export function IconCheck(props: IconProps) {
   return (
     <Svg {...props}>

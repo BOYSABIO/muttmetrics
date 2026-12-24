@@ -414,7 +414,7 @@ Creates one `visit` row after a groom. Prefer registering via `#21` endpoints ab
 
 **Required JSON fields:** `pet_id`, `owner_id`, `visit_date`, `actual_minutes` (> 0).  
 **SPA also requires for completed saves:** `actual_service_id`, `final_price` ([#110](https://github.com/BOYSABIO/muttmetrics/issues/110)).  
-**Optional:** `condition_score` (0–5; **0 = worst coat … 5 = best**), `booked_service_id`, `quoted_price`, `tip`, `what_surprised_me`, `status`, `shaved_down` (when wired).
+**Optional:** `condition_score` (0–5; **0 = worst coat … 5 = best**), `booked_service_id`, `quoted_price`, `tip`, `what_surprised_me`, `next_time_note`, `status`, `shaved_down` (when wired).
 
 | Status | Meaning |
 |--------|---------|

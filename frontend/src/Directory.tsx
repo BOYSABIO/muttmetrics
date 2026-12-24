@@ -15,6 +15,7 @@ import {
 import { formatLastVisit } from './dates'
 import { basicsLabel } from './petVocab'
 import { withTransition } from './motion'
+import { NextTimeMark } from './NextTime'
 import { PetAvatar } from './PetAvatar'
 import { PetProfileView } from './PetProfileView'
 import type { SelectedPet } from './draft'
@@ -277,6 +278,7 @@ export function Directory({ onStartVisit }: DirectoryProps) {
                         >
                           {dog.name}
                         </button>
+                        <NextTimeMark note={dog.next_time_note} />
                         <BasicsPips missing={dog.basics_missing} />
                       </span>
                       <div className="dir-card-meta">

@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from muttmetrics.api.schemas.pets import (
+    NextTime,
     OwnerSummary,
     PatchPetRequest,
     PetProfile,
@@ -16,6 +17,7 @@ from muttmetrics.api.services.visits import visit_to_summary
 from muttmetrics.models import Breed, Owner, Pet, PetChange, Photo, Visit, VisitAddOn
 from muttmetrics.pet_vocab import BASICS, COAT_TYPES_BY_SPECIES, TRACKED_PET_FIELDS, Basic
 from muttmetrics.priors.size import size_band_from_weight
+from muttmetrics.services.next_time import last_groom_sq
 from muttmetrics.services.visit_eligibility import visit_counts_clause
 from muttmetrics.species import ALLOWED_SPECIES, DEFAULT_SPECIES
 
@@ -121,15 +123,7 @@ def search_pets(
     last_visit_date is live from visit rows (eligible statuses only), not the
     stored pet.last_visit_date column (#171)
     """
-    last_visit_sq = (
-        select(
-            Visit.pet_id.label("pet_id"),
-            func.max(Visit.visit_date).label("last_visit_date"),
-        )
-        .where(visit_counts_clause())
-        .group_by(Visit.pet_id)
-        .subquery()
-    )
+    last_groom = last_groom_sq()
 
     # The avatar: same rule as the profile (latest profile photo, else the
     # latest before-photo), in one query for the whole list.
@@ -138,9 +132,14 @@ def search_pets(
     avatar = func.coalesce(profile_sq.c.photo_id, intake_sq.c.photo_id)
 
     stmt = (
-        select(Pet, last_visit_sq.c.last_visit_date, avatar.label("avatar_photo_id"))
+        select(
+            Pet,
+            last_groom.c.visit_date,
+            last_groom.c.next_time_note,
+            avatar.label("avatar_photo_id"),
+        )
         .options(joinedload(Pet.owner))
-        .outerjoin(last_visit_sq, Pet.pet_id == last_visit_sq.c.pet_id)
+        .outerjoin(last_groom, Pet.pet_id == last_groom.c.pet_id)
         .outerjoin(profile_sq, Pet.pet_id == profile_sq.c.pet_id)
         .outerjoin(intake_sq, Pet.pet_id == intake_sq.c.pet_id)
         .order_by(Pet.name)
@@ -163,8 +162,9 @@ def search_pets(
             last_visit_date=last_visit_date,
             avatar_photo_id=avatar_photo_id,
             basics_missing=basics_missing(pet),
+            next_time_note=next_time_note,
         )
-        for pet, last_visit_date, avatar_photo_id in rows
+        for pet, last_visit_date, next_time_note, avatar_photo_id in rows
     ]
 
 
@@ -197,12 +197,15 @@ def get_pet_profile(
     visit_count = session.scalar(
         select(func.count()).select_from(Visit).where(Visit.pet_id == pet_id, visit_counts_clause())
     )
-    last_visit_date = session.scalar(
-        select(func.max(Visit.visit_date)).where(
-            Visit.pet_id == pet_id,
-            visit_counts_clause(),
+    groom_sq = last_groom_sq()
+    last_groom = session.execute(select(groom_sq).where(groom_sq.c.pet_id == pet_id)).first()
+    next_time = None
+    if last_groom is not None and last_groom.next_time_note:
+        next_time = NextTime(
+            visit_id=last_groom.visit_id,
+            visit_date=last_groom.visit_date,
+            note=last_groom.next_time_note,
         )
-    )
 
     avatar_photo_id = session.scalar(
         select(Photo.photo_id)
@@ -225,7 +228,8 @@ def get_pet_profile(
             "recent_visits": [visit_to_summary(v) for v in visits],
             "avatar_photo_id": avatar_photo_id,
             "visit_count": int(visit_count or 0),
-            "last_visit_date": last_visit_date,
+            "last_visit_date": last_groom.visit_date if last_groom is not None else None,
+            "next_time": next_time,
         }
     )
 

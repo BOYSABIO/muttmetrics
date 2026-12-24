@@ -103,6 +103,9 @@ class Visit(Base):
     # Qualitative
     what_surprised_me: Mapped[str | None] = mapped_column(Text, nullable=True)
     behaviour_this_visit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # A note to self for this pet's NEXT groom, written after this one. Shown until
+    # the next groom is saved (services/next_time.py); never copied onto the pet.
+    next_time_note: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Status
     status: Mapped[str | None] = mapped_column(String, nullable=True)
