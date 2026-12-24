@@ -68,6 +68,7 @@ def create_visit(body: CreateVisitRequest, session: DbSession) -> VisitResponse:
         booked_service_id=body.booked_service_id,
         actual_service_id=body.actual_service_id,
         what_surprised_me=body.what_surprised_me,
+        next_time_note=body.next_time_note,
         quoted_price=body.quoted_price,
         final_price=body.final_price,
         tip=body.tip,

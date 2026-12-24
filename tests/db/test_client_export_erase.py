@@ -66,6 +66,7 @@ def _owner_tree(
         actual_minutes=60,
         final_price=45,
         what_surprised_me="Owner mentioned neighbour Anna",
+        next_time_note="Call Anna first",
         pivot_reason="too matted",
     )
     db_session.add(visit)
@@ -148,6 +149,7 @@ def test_erase_scrubs_pii_keeps_visits_and_spares_others(
     assert pet_a.usual_cut is None and pet_a.health_notes is None
     assert pet_a.coat_type == "curly"  # structured facts stay, anonymised
     assert visit_a.what_surprised_me is None and visit_a.pivot_reason is None
+    assert visit_a.next_time_note is None
     assert visit_a.actual_minutes == 60
     assert visit_a.final_price == 45
     assert visit_a.visit_date == date(2026, 3, 2)

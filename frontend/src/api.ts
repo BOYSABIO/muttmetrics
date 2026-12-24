@@ -26,6 +26,8 @@ export type PetSearchItem = {
   avatar_photo_id: number | null
   /** Which basics nobody has filled in yet ([] when all four are known). */
   basics_missing: Basic[]
+  /** The note left after the last groom, if there is one. */
+  next_time_note: string | null
 }
 
 export type ServiceListItem = {
@@ -75,6 +77,14 @@ export type VisitSummary = {
   condition_score: number | null
   status: string | null
   add_ons: AddOnSummary[]
+  next_time_note: string | null
+}
+
+/** The note to self left after a pet's last groom; gone once a newer groom is saved. */
+export type NextTime = {
+  visit_id: number
+  visit_date: string
+  note: string
 }
 
 export type PetProfile = {
@@ -111,6 +121,7 @@ export type PetProfile = {
     phone: string | null
     email: string | null
   }
+  next_time: NextTime | null
   recent_visits: VisitSummary[]
 }
 
@@ -192,6 +203,7 @@ export type VisitDetail = {
   actual_service_id: number | null
   add_ons: AddOnSummary[]
   what_surprised_me: string | null
+  next_time_note: string | null
   quoted_price: number | null
   final_price: number | null
   tip: number | null

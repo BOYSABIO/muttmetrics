@@ -91,7 +91,7 @@ def _pet_needs_scrub(pet: Pet) -> bool:
 
 
 def _visit_needs_scrub(visit: Visit) -> bool:
-    return bool(visit.what_surprised_me) or bool(visit.pivot_reason)
+    return any((visit.what_surprised_me, visit.next_time_note, visit.pivot_reason))
 
 
 def load_owner_for_erase(session: Session, owner_id: int) -> Owner | None:
@@ -157,6 +157,7 @@ def erase_owner(
         for visit in pet.visits:
             if _visit_needs_scrub(visit):
                 visit.what_surprised_me = None
+                visit.next_time_note = None
                 visit.pivot_reason = None
                 report.visits_scrubbed.append(visit.visit_id)
         if _pet_needs_scrub(pet):

@@ -68,6 +68,7 @@ def owner_payload(owner: Owner) -> dict[str, Any]:
                     "pivot_reason": visit.pivot_reason,
                     "shaved_down": visit.shaved_down,
                     "what_surprised_me": visit.what_surprised_me,
+                    "next_time_note": visit.next_time_note,
                     "behaviour_this_visit": visit.behaviour_this_visit,
                     "status": visit.status,
                     "predicted_min_p50": visit.predicted_min_p50,

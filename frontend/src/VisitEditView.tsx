@@ -12,6 +12,7 @@ import { ConditionPicker } from './ConditionPicker'
 import { todayISODate } from './dates'
 import { MoneyFields } from './MoneyFields'
 import { DateLine } from './MoneyForm'
+import { NextTimeField } from './NextTime'
 import { changedFrom, parseMoney, quoteToSave, type Money } from './money'
 import { PageBack } from './PageBack'
 import { PixelDog } from './PixelDogs'
@@ -31,6 +32,7 @@ type VisitForm = {
   conditionScore: string
   actualServiceId: string
   whatSurprisedMe: string
+  nextTimeNote: string
   quotedPrice: string
   finalPrice: string
   tip: string
@@ -48,6 +50,7 @@ function formFromVisit(v: VisitDetail): VisitForm {
     actualServiceId:
       v.actual_service_id !== null ? String(v.actual_service_id) : '',
     whatSurprisedMe: v.what_surprised_me ?? '',
+    nextTimeNote: v.next_time_note ?? '',
     quotedPrice: v.quoted_price !== null ? String(v.quoted_price) : '',
     finalPrice: v.final_price !== null ? String(v.final_price) : '',
     tip: v.tip !== null ? String(v.tip) : '',
@@ -183,6 +186,7 @@ export function VisitEditView({
       actual_service_id:
         form.actualServiceId === '' ? null : Number(form.actualServiceId),
       what_surprised_me: textOrNull(form.whatSurprisedMe),
+      next_time_note: textOrNull(form.nextTimeNote),
       quoted_price: quoted,
       final_price: final,
       tip,
@@ -376,6 +380,12 @@ export function VisitEditView({
                   disabled={isBusy}
                 />
               </div>
+              <NextTimeField
+                id="edit_next_time"
+                value={form.nextTimeNote}
+                onChange={(next) => set('nextTimeNote', next)}
+                disabled={isBusy}
+              />
               {/* What the estimate said when the visit was logged, in his words;
                   nothing when there was none. */}
               {visit !== null &&

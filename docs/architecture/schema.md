@@ -155,6 +155,7 @@ Which fields exist, why, and the data rules (fixed lists, blank = nobody checked
 | Outcome | `actual_service_id`, `pivoted`, `pivot_reason`, `shaved_down`, `actual_minutes`, `final_price`, `tip` |
 | Techniques | via `visit_add_on` → `add_on` ([#192](https://github.com/BOYSABIO/muttmetrics/issues/192); unused `add_ons[]` dropped) |
 | Qualitative | `what_surprised_me`, `behaviour_this_visit` |
+| For the next groom | `next_time_note`: a note to self written after this groom. A pet's current note is the one on its **last** groom (`services/next_time.py`), so saving a newer groom retires it and there is no "done" flag. Things that are always true belong in the pet's own notes |
 | Status | `status`, `cancelled_hours_before` |
 | System: when saved | `created_at` (set by Postgres, `DEFAULT now()`; never written by the API). **NULL = saved before 2026-11 ([#224](https://github.com/BOYSABIO/muttmetrics/issues/224)), unknown.** Compare with `visit_date` to tell a visit logged on the day from a backfilled one |
 

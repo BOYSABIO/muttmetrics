@@ -1,11 +1,19 @@
 """Visit create/response schemas — thin post-groom capture contract."""
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from muttmetrics.api.schemas.add_ons import AddOnSummary
+
+
+def _blank_is_none(value: str | None) -> str | None:
+    return (value or "").strip() or None
+
+
+# Spaces alone would show up as an empty reminder on the pet's next groom.
+NextTimeNote = Annotated[str | None, Field(max_length=2000), AfterValidator(_blank_is_none)]
 
 
 class CreateVisitRequest(BaseModel):
@@ -43,6 +51,9 @@ class CreateVisitRequest(BaseModel):
         description="Technique / add-on catalog ids (#192); unknown → 404",
     )
     what_surprised_me: str | None = None
+    next_time_note: NextTimeNote = Field(
+        default=None, description="Note to self, shown until this pet's next groom is saved"
+    )
     quoted_price: float | None = Field(default=None, ge=0)
     final_price: float | None = Field(default=None, ge=0)
     tip: float | None = Field(default=None, ge=0)
@@ -67,6 +78,7 @@ class VisitResponse(BaseModel):
     actual_service_id: int | None = None
     add_ons: list[AddOnSummary] = Field(default_factory=list)
     what_surprised_me: str | None = None
+    next_time_note: str | None = None
     quoted_price: float | None = Field(default=None, ge=0)
     final_price: float | None = Field(default=None, ge=0)
     tip: float | None = Field(default=None, ge=0)
@@ -99,6 +111,7 @@ class PatchVisitRequest(BaseModel):
     actual_service_id: int | None = None
     add_on_ids: list[int] | None = None
     what_surprised_me: str | None = None
+    next_time_note: NextTimeNote = None
     quoted_price: float | None = Field(default=None, ge=0)
     final_price: float | None = Field(default=None, ge=0)
     tip: float | None = Field(default=None, ge=0)

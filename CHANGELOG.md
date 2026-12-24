@@ -10,6 +10,20 @@ Do **not** put client names, phone numbers, prices, or salon counts in this file
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-24
+
+A note to yourself for a pet's next groom, and new clients with more than one pet in one go. **One migration** (a new empty column on the visit, no existing row changes).
+
+### Added
+
+- **For next time:** a box on the last step of New visit (and on Edit visit) for anything worth knowing at that pet's next groom. It shows at the top of the pet's page and on every step of its next visit, and the pet carries a small note mark in Clients and in New visit's list
+- The note goes away by itself: once the next groom is saved, only a note written after *that* groom shows. *Keep it* carries the old one over with one tap. A cancelled visit or a no-show leaves it standing. Old notes stay with the groom they were written after, under *Recent visits*
+- **New client: *+ Another pet*** adds as many pets as the owner brings, saved together. The visit starts with the first; the others are one tap away on the saved screen
+
+### Changed
+
+- The client export includes the note, and erasing a client clears it like the other free text
+
 ## [0.12.2] — 2026-12-22
 
 A second look at every screen: the client pages and New visit now look like the rest, and half-typed changes can't get lost. Screens only: no migration, nothing to do on the box beyond the deploy.

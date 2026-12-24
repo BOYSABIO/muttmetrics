@@ -1284,3 +1284,74 @@ input[type='search']::-webkit-search-cancel-button {
     background: var(--surface);
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* For next time (NextTime.tsx): a note slip, the same on the pet's      */
+/* page and all through its next visit; a small mark in the lists.       */
+/* ------------------------------------------------------------------ */
+
+.next-time {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.7rem 0.9rem;
+  border: var(--edge);
+  border-radius: var(--radius);
+  background: var(--sun-soft);
+}
+
+.next-time > svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.next-time-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.next-time-label {
+  margin: 0 0 0.15rem;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+}
+
+/* His own line breaks stay; a long word can't push the page wide. */
+.next-time-text {
+  margin: 0;
+  font-weight: 600;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.next-time-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0.12rem;
+  border-radius: 4px;
+  background: var(--sun);
+  color: var(--on-sun);
+  vertical-align: -0.15em;
+}
+
+.dir-visit-note {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.new-pets-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* The note box grows with what's written, where the browser can. */
+#next_time_note,
+#edit_next_time {
+  field-sizing: content;
+  max-height: 14rem;
+}

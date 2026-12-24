@@ -17,6 +17,7 @@ import { conditionWord } from './condition'
 import { PageBack } from './PageBack'
 import { withTransition } from './motion'
 import { Toast } from './ui'
+import { NextTimeCard } from './NextTime'
 import { okToLeave, useUnsaved } from './unsaved'
 import { ChoiceChips, YesNo } from './ChoiceChips'
 import {
@@ -433,6 +434,24 @@ export function PetProfileView({
           )}
         </header>
 
+        {profile.next_time !== null && (
+          <NextTimeCard note={profile.next_time.note} writtenOn={profile.next_time.visit_date}>
+            <button
+              type="button"
+              className="linkish"
+              disabled={isBusy}
+              onClick={() => {
+                const visitId = profile.next_time?.visit_id
+                if (visitId !== undefined) {
+                  withTransition(() => setEditingVisitId(visitId), 'forward')
+                }
+              }}
+            >
+              Edit
+            </button>
+          </NextTimeCard>
+        )}
+
         <form
           id="dog-profile-form"
           className="profile-layout"
@@ -602,6 +621,11 @@ export function PetProfileView({
                           )}
                           <span className="dir-visit-edit">Edit</span>
                         </span>
+                        {/* The current one is at the top of the page already. */}
+                        {v.next_time_note !== null &&
+                          v.visit_id !== profile.next_time?.visit_id && (
+                            <span className="dir-visit-note">{v.next_time_note}</span>
+                          )}
                       </button>
                     </li>
                   ))}

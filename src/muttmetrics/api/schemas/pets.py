@@ -79,6 +79,9 @@ class PetSearchItem(BaseModel):
         default_factory=list,
         description="Which of breed, size, coat, handling nobody has filled in yet.",
     )
+    next_time_note: str | None = Field(
+        default=None, description="The note left after the pet's last groom, if there is one"
+    )
 
 
 class OwnerSummary(BaseModel):
@@ -92,6 +95,14 @@ class OwnerSummary(BaseModel):
     email: str | None = None
 
 
+class NextTime(BaseModel):
+    """The note to self left after a pet's last groom."""
+
+    visit_id: int
+    visit_date: date
+    note: str
+
+
 class VisitSummary(BaseModel):
     """Recent visit row for a pet profile (facts only — not analytics)."""
 
@@ -103,6 +114,7 @@ class VisitSummary(BaseModel):
     condition_score: int | None = None
     status: str | None = None
     add_ons: list[AddOnSummary] = Field(default_factory=list)
+    next_time_note: str | None = None
 
 
 class PetProfile(BaseModel):
@@ -143,6 +155,10 @@ class PetProfile(BaseModel):
     avatar_photo_id: int | None = Field(
         default=None,
         description="Newest profile photo, else newest intake; for Directory avatar",
+    )
+
+    next_time: NextTime | None = Field(
+        default=None, description="Derived: the last groom's note, gone once a newer groom exists"
     )
 
     owner: OwnerSummary

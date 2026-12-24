@@ -31,6 +31,8 @@ export type DraftVisit = {
   visitDate: string
   conditionScore: string
   surprise: string
+  /** The note for the pet's next groom (0.13.0). Missing on older drafts. */
+  nextNote?: string
   serviceId: string
   /** Selected add-on catalog ids (#192). Missing on older drafts → treat as []. */
   addOnIds: number[]
