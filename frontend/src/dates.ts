@@ -94,6 +94,21 @@ export function formatMonthRange(startIso: string, endIso: string): string {
   return `${shortMonth(start)} ${start.getDate()}–${end.getDate()}`
 }
 
+/** "Oct 2026": a month by name where any year can come by (the calendar). */
+export function formatMonthYear(iso: string): string {
+  const d = parseISODate(iso)
+  return `${shortMonth(d)} ${d.getFullYear()}`
+}
+
+/** "Thursday, Dec 24" */
+export function formatDayTitle(iso: string): string {
+  return parseISODate(iso).toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  })
+}
+
 /** "October 2026" */
 export function formatMonthTitle(isoFirst: string): string {
   return parseISODate(isoFirst).toLocaleDateString(undefined, {

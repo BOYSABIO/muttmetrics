@@ -10,6 +10,21 @@ Do **not** put client names, phone numbers, prices, or salon counts in this file
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-24
+
+A month in the calendar. No migration.
+
+### Added
+
+- **Week or month in the calendar**, with the same switch as Home and Money. It remembers the choice on each device
+- **The month on a computer:** a rounded tile per day with its bookings as small blocks (when and who, in the colours of the week, with the note mark) and the hours booked. A tap on a block opens the booking, on an empty spot it books that day, and on the day's number it shows that week. A day with more than four says how many more
+- **The month on a phone:** the days with a dot per booking, and the picked day's grooms under them. A swipe turns the month
+
+### Changed
+
+- On a phone, the calendar's title now stands over the switch, as on Home. Scrolling takes the title away and leaves the switch
+- *Back to this week* no longer covers part of the days on a phone
+
 ## [0.14.0] — 2026-12-24
 
 The calendar: the groomer's week, filled in by hand, with every booking one tap away from its visit. **One migration** (two new, empty tables; nothing existing changes).

@@ -147,6 +147,43 @@ test('move a booking to next week, see the note mark, warn when two overlap', as
   await dialog(page).getByRole('button', { name: 'Cancel', exact: true }).click()
 })
 
+test('the month: open a booking, book a day, go to its week; the choice is remembered', async ({
+  page,
+}) => {
+  const id = `n${Date.now().toString(36)}`
+  await page.goto('/')
+  await bookPair(page, id, '07:00')
+  await dialog(page).getByRole('button', { name: 'Save booking' }).click()
+  await expect(page.locator('.cal-block', { hasText: id })).toBeVisible({ timeout: 15_000 })
+
+  await page.getByRole('button', { name: 'Month', exact: true }).click()
+  const today = page.locator('.cal-tile.is-today')
+  const chip = today.locator('.cal-chip', { hasText: id })
+  await expect(chip).toContainText('07:00', { timeout: 15_000 })
+  await chip.click()
+  await expect(dialog(page).getByRole('button', { name: `Start visit: SynDog Aa ${id}` })).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Close' }).click()
+
+  // An empty spot books that day.
+  await today.locator('.cal-tile-head').click()
+  await page.locator('#booking_search').fill(`SynDog Aa ${id}`)
+  await dialog(page).getByRole('button', { name: new RegExp(`SynDog Aa ${id}`) }).click()
+  await expect(page.locator('#booking_day')).toHaveValue((await today.getAttribute('data-day'))!)
+  await dialog(page).getByRole('button', { name: 'Cancel', exact: true }).click()
+
+  // Another month and back; the tab opens as he left it.
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await expect(today).toHaveCount(0)
+  await page.getByRole('button', { name: 'Back to this month' }).click()
+  await expect(chip).toBeVisible({ timeout: 15_000 })
+  await main(page).getByRole('button', { name: 'Home' }).click()
+  await main(page).getByRole('button', { name: 'Calendar' }).click()
+  await expect(chip).toBeVisible({ timeout: 15_000 })
+
+  await today.getByRole('button', { name: /show the week/ }).click()
+  await expect(page.locator('.cal-block', { hasText: id })).toBeVisible({ timeout: 15_000 })
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
@@ -172,5 +209,27 @@ test.describe('on a phone', () => {
     await expect(dialog(page).getByRole('button', { name: /Start visit/ })).toHaveCount(0)
     await dialog(page).getByRole('button', { name: "It's back on" }).click()
     await expect(row).not.toContainText('Cancelled')
+  })
+
+  test('the month: pick a day, see its grooms, and take that day along to the week', async ({
+    page,
+  }) => {
+    const id = `q${Date.now().toString(36)}`
+    await page.goto('/')
+    await bookPair(page, id, '06:30')
+    await dialog(page).getByRole('button', { name: 'Save booking' }).click()
+    await page.getByRole('button', { name: 'Month', exact: true }).click()
+    const row = page.locator('.cal-month-picked .cal-card', { hasText: id })
+    await expect(row).toContainText('06:30–09:00', { timeout: 15_000 })
+
+    const days = page.locator('.cal-month-days .cal-strip-day')
+    // Every month has one 15th, and it's never in the days around it.
+    const middle = days.filter({ hasText: /^15$/ })
+    await middle.click()
+    await expect(middle).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.cal-month-picked h2')).toContainText('15')
+    await page.getByRole('button', { name: 'Week', exact: true }).click()
+    await expect(page.locator('.cal-day')).toHaveCount(7, { timeout: 15_000 })
+    await expect(page.locator('.cal-day-date', { hasText: '15' })).toBeInViewport()
   })
 })
