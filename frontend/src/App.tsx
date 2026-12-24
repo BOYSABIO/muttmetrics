@@ -3,10 +3,11 @@ import './App.css'
 import { APP_NAME, APP_VERSION, BUSINESS_NAME } from './brand'
 import { Books, type BooksIntent } from './Books'
 import { Calendar } from './Calendar'
+import { readCalendarMode, type CalendarView } from './calendarModel'
 import { Capture, type VisitStart } from './Capture'
 import { ComingUp } from './ComingUp'
 import { Directory, type ClientPage } from './Directory'
-import { mondayOf, toISODate } from './dates'
+import { todayISODate } from './dates'
 import { loadDraft, type DraftVisit } from './draft'
 import { withTransition } from './motion'
 import './nav.css'
@@ -36,8 +37,11 @@ function App() {
   // A new number starts the area afresh.
   const [areaVisit, setAreaVisit] = useState(0)
   const [visitStart, setVisitStart] = useState<VisitStart | null>(null)
-  // The calendar's week, and a page opened from a booking (Back returns there).
-  const [calendarWeek, setCalendarWeek] = useState(() => toISODate(mondayOf(new Date())))
+  // The calendar's week or month, and a page opened from a booking (Back returns there).
+  const [calendarView, setCalendarView] = useState<CalendarView>(() => ({
+    mode: readCalendarMode(),
+    day: todayISODate(),
+  }))
   const [calendarNew, setCalendarNew] = useState<number | null>(null)
   const [fromBooking, setFromBooking] = useState<(ClientPage & { area: Area }) | null>(null)
   const [message, setMessage] = useState('')
@@ -67,8 +71,8 @@ function App() {
       window.scrollTo({ top: 0 })
       if (next === 'this_week') return
     }
-    // The Calendar tab always means now; Back from a pet keeps its week.
-    setCalendarWeek(toISODate(mondayOf(new Date())))
+    // The Calendar tab always means now; Back from a pet keeps its page.
+    setCalendarView((v) => ({ ...v, day: todayISODate() }))
     withTransition(() => {
       setArea(next)
       setAreaVisit((n) => n + 1)
@@ -248,8 +252,8 @@ function App() {
             {area === 'calendar' && (
               <Calendar
                 key={areaVisit}
-                weekStart={calendarWeek}
-                onWeek={setCalendarWeek}
+                view={calendarView}
+                onView={setCalendarView}
                 addNew={calendarNew}
                 onStartVisit={startVisit}
                 onOpenPet={(id) => openClientPage({ pet: id })}

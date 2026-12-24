@@ -1,8 +1,9 @@
 /**
- * Week · Month · All with ‹ range › — the same control on Home and Money.
- * State lives in usePeriod; this only draws it. Styles: App.css (.period-*).
+ * Week · Month · All with ‹ range › — the same control on Home and Money, and
+ * without All on the calendar. State lives in usePeriod; this only draws it. Styles: App.css (.period-*).
  */
 
+import type { CSSProperties } from 'react'
 import type { Period, PeriodMode } from './usePeriod'
 
 function Chevron({ dir }: { dir: 'left' | 'right' }) {
@@ -26,7 +27,43 @@ const MODES: { mode: PeriodMode; label: string; aria?: string }[] = [
   { mode: 'all', label: 'All', aria: 'All time' },
 ]
 
-/** ‹ range ›, on its own where the period is always a week (the calendar). */
+/** The switch in front of the range: a thumb slides behind the one that's on. */
+export function ModeSwitch<M extends string>({
+  modes,
+  mode,
+  label,
+  onMode,
+}: {
+  modes: { mode: M; label: string; aria?: string }[]
+  mode: M
+  label: string
+  onMode: (mode: M) => void
+}) {
+  return (
+    <div
+      className="period-mode"
+      role="group"
+      aria-label={label}
+      data-mode={mode}
+      style={{ '--modes': modes.length } as CSSProperties}
+    >
+      {modes.map((m) => (
+        <button
+          key={m.mode}
+          type="button"
+          className={mode === m.mode ? 'period-mode-btn period-mode-btn-active' : 'period-mode-btn'}
+          aria-pressed={mode === m.mode}
+          aria-label={m.aria}
+          onClick={() => onMode(m.mode)}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** ‹ range › */
 export function RangeStepper({
   range,
   unit,
@@ -80,25 +117,12 @@ export function PeriodPicker({
   const { mode } = period
   return (
     <div className="week-nav period-picker" role="group" aria-label="Period">
-      <div
-        className="period-mode"
-        role="group"
-        aria-label="Week, month, or all time"
-        data-mode={mode}
-      >
-        {MODES.map((m) => (
-          <button
-            key={m.mode}
-            type="button"
-            className={mode === m.mode ? 'period-mode-btn period-mode-btn-active' : 'period-mode-btn'}
-            aria-pressed={mode === m.mode}
-            aria-label={m.aria}
-            onClick={() => period.setMode(m.mode)}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <ModeSwitch
+        modes={MODES}
+        mode={mode}
+        label="Week, month, or all time"
+        onMode={period.setMode}
+      />
       {mode === 'all' ? (
         <div className="week-nav-pill week-nav-pill-static">
           <p className="week-nav-range" aria-live="polite">

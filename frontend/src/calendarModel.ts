@@ -4,6 +4,7 @@
  */
 
 import type { Booking, BookingPet } from './api'
+import { addDays, firstOfMonth, lastOfMonth, mondayOf, parseISODate, toISODate } from './dates'
 
 /** "10:30" → 630 */
 export function toMinutes(time: string): number {
@@ -162,4 +163,50 @@ export function hoursShown(bookings: Booking[]): { first: number; last: number }
   const starts = bookings.map((b) => Math.floor(toMinutes(b.start_time) / 60))
   const ends = bookings.map((b) => Math.ceil(endOf(b) / 60))
   return { first: Math.min(8, ...starts), last: Math.min(24, Math.max(19, ...ends)) }
+}
+
+/** Work booked, in minutes; what was called off doesn't count. */
+export function bookedMinutes(bookings: Booking[]): number {
+  return bookings.filter((b) => b.status === 'booked').reduce((sum, b) => sum + b.minutes, 0)
+}
+
+/** "2 grooms · 3 h 15": pets, not bookings, because that's the work. */
+export function daySummary(bookings: Booking[]): string {
+  const pets = bookings
+    .filter((b) => b.status === 'booked')
+    .reduce((sum, b) => sum + b.pets.length, 0)
+  if (pets === 0) return ''
+  return `${pets} ${pets === 1 ? 'groom' : 'grooms'} · ${formatLength(bookedMinutes(bookings))}`
+}
+
+export type CalendarMode = 'week' | 'month'
+
+/** What the calendar shows: the week or the month around a day. */
+export type CalendarView = { mode: CalendarMode; day: string }
+
+/** First and last day on the page. A month comes as whole weeks. */
+export function daysShown({ mode, day }: CalendarView): { start: string; end: string } {
+  const d = parseISODate(day)
+  const start = mondayOf(mode === 'week' ? d : firstOfMonth(d))
+  const end = addDays(mondayOf(mode === 'week' ? d : lastOfMonth(d)), 6)
+  return { start: toISODate(start), end: toISODate(end) }
+}
+
+const MODE_KEY = 'muttmetrics.calendarMode'
+
+/** Week or month, as he left it on this device. */
+export function readCalendarMode(): CalendarMode {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'month' ? 'month' : 'week'
+  } catch {
+    return 'week' // private mode / blocked storage
+  }
+}
+
+export function writeCalendarMode(mode: CalendarMode): void {
+  try {
+    localStorage.setItem(MODE_KEY, mode)
+  } catch {
+    /* it just isn't remembered */
+  }
 }

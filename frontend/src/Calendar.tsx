@@ -7,12 +7,14 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from 'react'
+import { AddBooking } from './AddBooking'
 import { errorMessage, fetchBookings, type Booking } from './api'
 import { BookingCard, BookingMarks } from './BookingBlock'
 import { BookingDialog } from './BookingDialog'
 import './calendar.css'
 import {
-  formatLength,
+  daysShown,
+  daySummary,
   hoursShown,
   layoutDay,
   placeLabel,
@@ -21,10 +23,16 @@ import {
   tintOf,
   toMinutes,
   toTime,
+  writeCalendarMode,
+  type CalendarMode,
+  type CalendarView,
 } from './calendarModel'
+import { MonthGrid, MonthList } from './CalendarMonth'
 import type { VisitStart } from './Capture'
 import {
   addDays,
+  addMonths,
+  formatMonthYear,
   formatShortDate,
   formatWeekday,
   formatWeekRange,
@@ -34,8 +42,9 @@ import {
   toISODate,
 } from './dates'
 import { reducedMotion, withTransition } from './motion'
-import { RangeStepper } from './PeriodPicker'
-import { IconCheck, IconPlus, ListSkeleton, Toast } from './ui'
+import { ModeSwitch, RangeStepper } from './PeriodPicker'
+import { IconCheck, ListSkeleton, Toast } from './ui'
+import { useSwipe } from './useSwipe'
 import { useWide } from './useWide'
 import { WeekStrip, type CalendarDay } from './WeekStrip'
 
@@ -43,25 +52,31 @@ type Panel =
   | { name: 'booking'; id: number }
   | { name: 'new'; day: string; start: string | null }
 
+const MODES: { mode: CalendarMode; label: string }[] = [
+  { mode: 'week', label: 'Week' },
+  { mode: 'month', label: 'Month' },
+]
+
 /** A tap in the week starts on a quarter past, half, … */
 const SNAP_MINUTES = 15
 
 /**
- * The groomer's week (ADR-005): what's booked, where, and what to remember.
- * A computer shows the week as columns with hours; a phone one day under the
- * other. He fills it in himself; a groom closes its booking when it's saved.
+ * The groomer's calendar (ADR-005): what's booked, where, and what to remember.
+ * A week with its hours (on a phone one day under the other), or a month to see
+ * how full it is (CalendarMonth.tsx). He fills it in himself; a groom closes
+ * its booking when it's saved.
  */
 export function Calendar({
-  weekStart,
-  onWeek,
+  view,
+  onView,
   addNew,
   onStartVisit,
   onOpenPet,
   onOpenOwner,
 }: {
-  /** Monday, kept by the app so coming back from a pet finds the same week. */
-  weekStart: string
-  onWeek: (monday: string) => void
+  /** Kept by the app, so coming back from a pet finds the same page. */
+  view: CalendarView
+  onView: (view: CalendarView) => void
   /** Open with a new booking (＋ New → Booking); a new key asks again. */
   addNew: number | null
   onStartVisit: (start: VisitStart) => void
@@ -70,9 +85,13 @@ export function Calendar({
 }) {
   const wide = useWide()
   const today = todayISODate()
-  const thisWeek = toISODate(mondayOf(parseISODate(today)))
-  const weekEnd = toISODate(addDays(parseISODate(weekStart), 6))
-  const [data, setData] = useState<{ week: string; bookings: Booking[] } | null>(null)
+  const { mode, day } = view
+  const { start, end } = daysShown(view)
+  const month = day.slice(0, 7)
+  const away = mode === 'week' ? today < start || today > end : !today.startsWith(month)
+  const [data, setData] = useState<{ start: string; end: string; bookings: Booking[] } | null>(
+    null,
+  )
   const [failed, setFailed] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(
     addNew !== null ? { name: 'new', day: today, start: null } : null,
@@ -86,15 +105,14 @@ export function Calendar({
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const bookings = await fetchBookings(weekStart, weekEnd)
-      setData({ week: weekStart, bookings })
+      setData({ start, end, bookings: await fetchBookings(start, end) })
       setFailed(false)
     } catch (error) {
       console.error(error)
       setFailed(true)
       setMessage(errorMessage(error))
     }
-  }, [weekStart, weekEnd])
+  }, [start, end])
 
   useEffect(() => {
     let cancelled = false
@@ -113,32 +131,51 @@ export function Calendar({
   }, [load])
 
   const bookings = useMemo(
-    () => (data !== null && data.week === weekStart ? data.bookings : null),
-    [data, weekStart],
+    () => (data !== null && data.start === start && data.end === end ? data.bookings : null),
+    [data, start, end],
   )
-  const days = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) => {
-        const iso = toISODate(addDays(parseISODate(weekStart), i))
-        return { iso, bookings: (bookings ?? []).filter((b) => b.day === iso) }
-      }),
-    [bookings, weekStart],
-  )
+  const days = useMemo(() => {
+    const all: CalendarDay[] = []
+    for (let d = parseISODate(start); toISODate(d) <= end; d = addDays(d, 1)) {
+      const iso = toISODate(d)
+      all.push({ iso, bookings: (bookings ?? []).filter((b) => b.day === iso) })
+    }
+    return all
+  }, [bookings, start, end])
   const open =
     panel?.name === 'booking'
       ? ((bookings ?? []).find((b) => b.booking_id === panel.id) ?? null)
       : null
 
-  function go(monday: string): void {
-    withTransition(() => onWeek(monday), monday > weekStart ? 'forward' : 'back')
+  function go(next: CalendarView): void {
+    withTransition(() => onView(next), next.day > day ? 'forward' : 'back')
   }
 
-  function step(weeks: number): void {
-    go(toISODate(addDays(parseISODate(weekStart), weeks * 7)))
+  function step(by: number): void {
+    const from = parseISODate(day)
+    const next: CalendarView = {
+      mode,
+      day: toISODate(mode === 'week' ? addDays(mondayOf(from), by * 7) : addMonths(from, by)),
+    }
+    // Back where today is: at today, not at the first day.
+    const back =
+      mode === 'week'
+        ? daysShown(next).start === daysShown({ mode, day: today }).start
+        : today.startsWith(next.day.slice(0, 7))
+    go(back ? { mode, day: today } : next)
   }
 
-  const add = (day: string, at: string | null): void =>
-    setPanel({ name: 'new', day, start: at })
+  function switchMode(next: CalendarMode): void {
+    writeCalendarMode(next)
+    onView({ mode: next, day })
+  }
+
+  const showWeek = (of: string): void => {
+    writeCalendarMode('week')
+    withTransition(() => onView({ mode: 'week', day: of }), 'forward')
+  }
+  const add = (on: string, at: string | null): void =>
+    setPanel({ name: 'new', day: on, start: at })
   const show = (b: Booking): void => setPanel({ name: 'booking', id: b.booking_id })
 
   return (
@@ -146,23 +183,26 @@ export function Calendar({
       <header className="app-header this-week-header">
         <div className="this-week-title-row">
           <h1>Calendar</h1>
-          <div className="week-nav calendar-nav" role="group" aria-label="Week">
+          <div className="week-nav period-picker calendar-nav" role="group" aria-label="Period">
+            <ModeSwitch modes={MODES} mode={mode} label="Week or month" onMode={switchMode} />
             <RangeStepper
-              range={formatWeekRange(weekStart, weekEnd)}
-              unit="week"
+              range={mode === 'week' ? formatWeekRange(start, end) : formatMonthYear(day)}
+              unit={mode}
               onPrev={() => step(-1)}
               onNext={() => step(1)}
             />
           </div>
         </div>
-        <div className="this-week-meta-row">
-          {weekStart !== thisWeek && (
-            <button type="button" className="week-nav-today" onClick={() => go(thisWeek)}>
-              Back to this week
-            </button>
-          )}
-        </div>
       </header>
+      {away && (
+        <button
+          type="button"
+          className="week-nav-today calendar-back"
+          onClick={() => go({ mode, day: today })}
+        >
+          {mode === 'week' ? 'Back to this week' : 'Back to this month'}
+        </button>
+      )}
 
       {panel === null && <Toast message={message} onClear={() => setMessage('')} />}
 
@@ -175,12 +215,42 @@ export function Calendar({
             </button>
           </div>
         ) : (
-          <ListSkeleton rows={6} label="Loading the week…" />
+          <ListSkeleton rows={6} label="Loading the calendar…" />
+        )
+      ) : mode === 'month' ? (
+        wide ? (
+          <MonthGrid
+            days={days}
+            month={month}
+            today={today}
+            onAdd={add}
+            onShow={show}
+            onWeek={showWeek}
+          />
+        ) : (
+          <MonthList
+            days={days}
+            month={month}
+            today={today}
+            picked={day}
+            onPick={(iso) => onView({ mode, day: iso })}
+            onAdd={add}
+            onShow={show}
+            onStep={step}
+          />
         )
       ) : wide ? (
         <WeekGrid days={days} today={today} onAdd={add} onShow={show} />
       ) : (
-        <WeekList key={weekStart} days={days} today={today} onAdd={add} onShow={show} onStep={step} />
+        <WeekList
+          key={start}
+          days={days}
+          today={today}
+          openAt={day}
+          onAdd={add}
+          onShow={show}
+          onStep={step}
+        />
       )}
 
       {panel !== null && (panel.name === 'new' || open !== null) && (
@@ -193,11 +263,9 @@ export function Calendar({
           onChanged={(line, saved) => {
             setPanel(null)
             setMessage(line)
-            // Show where it went, also when that's another week.
-            const monday =
-              saved === undefined ? weekStart : toISODate(mondayOf(parseISODate(saved.day)))
-            if (monday === weekStart) void load()
-            else go(monday)
+            // Show where it went, also when that's another page.
+            if (saved === undefined || (saved.day >= start && saved.day <= end)) void load()
+            else go({ mode, day: saved.day })
           }}
           onStartVisit={onStartVisit}
           onOpenPet={onOpenPet}
@@ -215,63 +283,34 @@ type WeekProps = {
   onShow: (booking: Booking) => void
 }
 
-/** "2 grooms · 3 h 15": pets, not bookings, because that's the work. */
-function daySummary(bookings: Booking[]): string {
-  const on = bookings.filter((b) => b.status === 'booked')
-  const pets = on.reduce((sum, b) => sum + b.pets.length, 0)
-  if (pets === 0) return ''
-  const minutes = on.reduce((sum, b) => sum + b.minutes, 0)
-  return `${pets} ${pets === 1 ? 'groom' : 'grooms'} · ${formatLength(minutes)}`
-}
-
-function AddButton({ day, onAdd }: { day: string; onAdd: WeekProps['onAdd'] }) {
-  return (
-    <button
-      type="button"
-      className="cal-add"
-      aria-label={`New booking on ${formatWeekday(day)} ${formatShortDate(day)}`}
-      onClick={() => onAdd(day, null)}
-    >
-      <IconPlus size={16} />
-    </button>
-  )
-}
-
-/** A sideways swipe this long, and mostly sideways, turns the week. */
-const SWIPE_PX = 70
-
-/** Phone: the days in one line, then the week as one list, opened at today. */
-function WeekList({ days, today, onAdd, onShow, onStep }: WeekProps & { onStep: (w: number) => void }) {
+/** Phone: the days in one line, then the week as one list. */
+function WeekList({
+  days,
+  today,
+  openAt,
+  onAdd,
+  onShow,
+  onStep,
+}: WeekProps & {
+  /** The day to start at: today, or the one picked in the month. */
+  openAt: string
+  onStep: (weeks: number) => void
+}) {
   const list = useRef<HTMLDivElement>(null)
-  const from = useRef<{ x: number; y: number } | null>(null)
+  const swipe = useSwipe(onStep)
 
   function scrollTo(day: string, behavior: ScrollBehavior): void {
     list.current?.querySelector(`[data-day="${day}"]`)?.scrollIntoView({ block: 'start', behavior })
   }
   useEffect(() => {
     // Monday is at the top already: leave the page where it is.
-    if (days[0].iso !== today) scrollTo(today, 'auto')
+    if (days[0].iso !== openAt) scrollTo(openAt, 'auto')
     // Once per week shown (the list is keyed by week).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
-    <div
-      ref={list}
-      className="cal-phone"
-      onTouchStart={(e) => {
-        from.current =
-          e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
-      }}
-      onTouchEnd={(e) => {
-        const start = from.current
-        from.current = null
-        if (start === null) return
-        const dx = e.changedTouches[0].clientX - start.x
-        const dy = e.changedTouches[0].clientY - start.y
-        if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > 2 * Math.abs(dy)) onStep(dx < 0 ? 1 : -1)
-      }}
-    >
+    <div ref={list} className="cal-phone" {...swipe}>
       <div className="cal-phone-strip">
         <WeekStrip
           days={days}
@@ -297,7 +336,7 @@ function WeekList({ days, today, onAdd, onShow, onStep }: WeekProps & { onStep: 
             ))}
             <p className="cal-day-foot">
               {daySummary(bookings) || 'Nothing booked'}
-              <AddButton day={iso} onAdd={onAdd} />
+              <AddBooking day={iso} onAdd={(on) => onAdd(on, null)} />
             </p>
           </div>
         </section>
@@ -347,7 +386,7 @@ function WeekGrid({ days, today, onAdd, onShow }: WeekProps) {
             <span className="cal-num">{parseISODate(iso).getDate()}</span>
           </h2>
           <span className="cal-sum">{daySummary(bookings)}</span>
-          <AddButton day={iso} onAdd={onAdd} />
+          <AddBooking day={iso} onAdd={(on) => onAdd(on, null)} />
         </header>
       ))}
       <div className="cal-hours" aria-hidden>

@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ */
-/* The calendar (Calendar.tsx, WeekStrip.tsx, BookingBlock.tsx,         */
+/* The calendar (Calendar.tsx, CalendarMonth.tsx, WeekStrip.tsx, BookingBlock.tsx, */
 /* BookingDialog.tsx, BookingSheet.tsx, BookingForm.tsx) and Home's     */
 /* Coming up. A groom is a soft rounded block: one colour, no outline,  */
 /* no bar. Under the pointer it gets the app's ink edge and shadow.     */
@@ -7,6 +7,11 @@
 
 .calendar-nav {
   width: auto;
+}
+
+/* Under the header, not in it: it comes and goes, and the header sticks. */
+.calendar-back {
+  margin: -0.35rem 0 0.35rem;
 }
 
 .cal-tint {
@@ -44,7 +49,8 @@
 /* Every block answers the same way: it lifts for a mouse, gives under a thumb.
    Doubled class: the plain :hover resets of these buttons come later. */
 .cal-card,
-.cal-block {
+.cal-block,
+.cal-chip {
   transition:
     transform 0.16s var(--ease-out, ease-out),
     box-shadow 0.16s var(--ease-out, ease-out);
@@ -52,7 +58,8 @@
 
 @media (hover: hover) {
   .cal-card.cal-card:hover,
-  .cal-block.cal-block:hover {
+  .cal-block.cal-block:hover,
+  .cal-chip.cal-chip:hover {
     box-shadow:
       0 0 0 1.5px var(--outline, var(--ink)),
       2.5px 3.5px 0 1px var(--shadow-ink, var(--ink));
@@ -60,13 +67,15 @@
 }
 
 .cal-card.cal-card:active,
-.cal-block.cal-block:active {
+.cal-block.cal-block:active,
+.cal-chip.cal-chip:active {
   transform: scale(0.975);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cal-card,
-  .cal-block {
+  .cal-block,
+  .cal-chip {
     transition: none;
   }
 }
@@ -364,14 +373,24 @@
     top: 0;
     z-index: 10;
     margin: 0 -0.4rem;
-    padding: 0.4rem 0.4rem 0.3rem;
+    padding: 0.4rem 0.4rem 0.5rem;
     background: var(--paper);
   }
 
+  /* Title over picker, as on Home. Scrolling takes the title away; the picker stays. */
+  .calendar > .this-week-header {
+    top: -2.8rem;
+  }
+
   .calendar .this-week-title-row {
-    flex-flow: row nowrap;
-    align-items: center;
-    justify-content: space-between;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .calendar .this-week-title-row h1 {
+    height: 2.3rem;
+    line-height: 2.3rem;
   }
 }
 
@@ -629,6 +648,235 @@
 
 .cal-part.is-short .next-time-mark {
   padding: 0;
+}
+
+/* The month (CalendarMonth.tsx) ------------------------------------------- */
+
+/* Computer: the week's lanes cut into tiles, one per day. */
+.cal-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(8.4rem, auto);
+  grid-template-rows: auto;
+  gap: 0.45rem;
+}
+
+.cal-month-weekday {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cal-month > .cal-month-weekday {
+  padding-left: 0.7rem;
+}
+
+.cal-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0.25rem 4px 5px;
+  border-radius: 16px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cal-tile.is-today {
+  box-shadow: 0 0 0 2px var(--sun);
+}
+
+/* The month before and after: there, but not this month's. */
+.cal-tile.is-out {
+  background: color-mix(in srgb, var(--surface) 40%, transparent);
+}
+
+.cal-tile-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.1rem;
+  padding: 0 0.45rem 0 0.2rem;
+}
+
+.cal-tile-day,
+.cal-tile-day:hover {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  transform: none;
+}
+
+.cal-tile-day:hover {
+  background: var(--sun-soft);
+}
+
+.cal-tile .cal-num {
+  font-size: 1.05rem;
+}
+
+.cal-tile.is-past:not(.is-today) .cal-num,
+.cal-tile.is-out .cal-num,
+.cal-strip-day.is-out .cal-num {
+  color: var(--ink-muted);
+}
+
+.cal-tile.is-out .cal-num,
+.cal-strip-day.is-out .cal-num {
+  font-weight: 400;
+}
+
+.cal-tile-sum {
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.cal-tile .cal-add {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+/* The tile is the button; the ＋ takes the hours' place under the pointer. */
+@media (hover: hover) {
+  .cal-tile .cal-add:not(:focus-visible) {
+    opacity: 0;
+  }
+
+  .cal-tile:hover .cal-add {
+    opacity: 1;
+  }
+
+  .cal-tile:hover .cal-tile-sum,
+  .cal-tile-head:focus-within .cal-tile-sum {
+    visibility: hidden;
+  }
+}
+
+.cal-chip,
+.cal-chip:hover {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  flex: none;
+  width: 100%;
+  min-height: 0;
+  height: 1.6rem;
+  padding: 0 0.45rem;
+  border: none;
+  border-radius: 9px;
+  background: var(--fill);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.6rem;
+  text-align: left;
+  transform: none;
+}
+
+.cal-chip.is-off {
+  outline: 1.5px dashed var(--bar);
+  outline-offset: -1.5px;
+}
+
+.cal-chip > * {
+  flex: none;
+}
+
+.cal-chip-time {
+  color: var(--quiet);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-chip > .cal-chip-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-chip.is-done .cal-chip-name,
+.cal-chip.is-off .cal-chip-name {
+  color: var(--quiet);
+}
+
+.cal-chip.is-off .cal-chip-name {
+  text-decoration: line-through;
+}
+
+.cal-chip .next-time-mark {
+  padding: 0;
+}
+
+.cal-tile-more,
+.cal-tile-more:hover {
+  min-height: 0;
+  padding: 0.1rem 0.45rem;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-align: left;
+  transform: none;
+}
+
+.cal-tile-more:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* Phone: numbers with dots, then the picked day. */
+.cal-month-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 0.1rem;
+  padding-top: 0.2rem;
+}
+
+.cal-month-days > .cal-month-weekday {
+  padding-bottom: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.cal-month-picked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+
+.cal-month-picked > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-month-picked h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.cal-month-picked p {
+  margin: 0;
 }
 
 /* Home: Coming up --------------------------------------------------------- */
