@@ -26,6 +26,7 @@ import {
   formatWeekRange,
   mondayOf,
   parseISODate,
+  formatLastVisit,
   todayISODate,
   toISODate,
 } from './dates'
@@ -642,7 +643,19 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
     setOwnerHits([])
     setNameConflicts([])
     setPendingOwner(null)
-    setMessage(`Using existing client: ${hit.name}`)
+    setMessage('')
+  }
+
+  function openNewClient(): void {
+    withTransition(() => {
+      setMode('new')
+      setMessage('')
+      setPickedOwner(null)
+      setOwnerHits([])
+      setNameConflicts([])
+      setOwnerPhone('')
+      setPendingOwner(null)
+    }, 'forward')
   }
 
   function clearPickedOwner(): void {
@@ -790,7 +803,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter pets or owners…"
+              placeholder="Search pets or owners…"
               autoComplete="off"
               autoFocus
             />
@@ -800,108 +813,129 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
               className="primary search-bar-new"
               aria-label="New client"
               title="New client"
-              onClick={() => {
-                withTransition(() => {
-                  setMode('new')
-                  setMessage('')
-                  setPickedOwner(null)
-                  setOwnerHits([])
-                  setNameConflicts([])
-                  setOwnerPhone('')
-                  setPendingOwner(null)
-                }, 'forward')
-              }}
+              onClick={openNewClient}
             >
               <IconPlus size={22} />
+              <span className="search-bar-new-text">New client</span>
             </button>
           </div>
           {!petsLoaded && <ListSkeleton rows={6} label="Loading pets…" />}
           {petsLoaded && captureMatches.length === 0 && (
-            <p className="step-meta empty-state">
-              {results.length === 0
-                ? 'No clients yet. Tap + to add the first one.'
-                : 'No matches. Tap + to add a new client.'}
-            </p>
+            <div className="empty-state pick-none">
+              <p className="step-meta">
+                {results.length === 0
+                  ? 'No clients yet.'
+                  : `Nobody called “${query.trim()}”.`}
+              </p>
+              <button type="button" className="primary" onClick={openNewClient}>
+                New client
+              </button>
+            </div>
           )}
-          <ul className="dir-card-list pick-list">
-            {captureMatches.map((dog) => (
-              <li key={dog.pet_id}>
-                <button
-                  type="button"
-                  className="dir-card"
-                  onClick={() => {
-                    startVisitForPet({
-                      pet_id: dog.pet_id,
-                      owner_id: dog.owner_id,
-                      pet_name: dog.name,
-                      owner_name: dog.owner_name,
-                      species: dog.species,
-                    })
-                  }}
-                >
-                  <PetAvatar photoId={dog.avatar_photo_id} name={dog.name} thumb />
-                  <div className="dir-card-body">
-                    <span className="dir-card-title">{dog.name}</span>
-                    <span className="dir-card-meta">
-                      {speciesLabel(dog.species)} · {dog.owner_name}
-                    </span>
-                  </div>
-                  <span className="dir-card-action">Visit</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {captureMatches.length > 0 && (
+            <ul className="dir-card-list list-panel pick-list">
+              {captureMatches.map((dog) => (
+                <li key={dog.pet_id}>
+                  <button
+                    type="button"
+                    className="dir-card"
+                    onClick={() => {
+                      startVisitForPet({
+                        pet_id: dog.pet_id,
+                        owner_id: dog.owner_id,
+                        pet_name: dog.name,
+                        owner_name: dog.owner_name,
+                        species: dog.species,
+                      })
+                    }}
+                  >
+                    <PetAvatar photoId={dog.avatar_photo_id} name={dog.name} thumb />
+                    <div className="dir-card-body">
+                      <span className="dir-card-title">{dog.name}</span>
+                      <span className="dir-card-meta">
+                        {speciesLabel(dog.species)} · {dog.owner_name}
+                      </span>
+                    </div>
+                    <span className="client-last">{formatLastVisit(dog.last_visit_date)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
       {mode === 'new' && (
         <section className="panel capture-narrow">
-          <p className="step-meta">
-            Already a client? Pick them as you type. Or create new — phone is
-            optional unless the name already exists.
-          </p>
-          <div className="field">
-            <label htmlFor="owner_name">Owner name</label>
-            <input
-              id="owner_name"
-              type="text"
-              value={ownerName}
-              onChange={(e) => {
-                const next = e.target.value
-                setOwnerName(next)
-                if (
-                  pickedOwner !== null &&
-                  next.trim().toLowerCase() !== pickedOwner.name.toLowerCase()
-                ) {
-                  clearPickedOwner()
-                }
-                setNameConflicts([])
-              }}
-              disabled={isBusy}
-              autoComplete="off"
-            />
-          </div>
-
-          {pickedOwner !== null && (
+          {pickedOwner === null && (
             <p className="step-meta">
-              Using existing client (id {pickedOwner.owner_id}
-              {pickedOwner.pet_count > 0
-                ? ` · ${pickedOwner.pet_count} dog${pickedOwner.pet_count === 1 ? '' : 's'}`
-                : ''}
-              ).{' '}
-              <button
-                type="button"
-                className="linkish"
-                disabled={isBusy}
-                onClick={clearPickedOwner}
-              >
-                Clear
-              </button>
+              Already a client? Pick them from the list that shows as you type.
             </p>
           )}
+          <div className="rows">
+            <div className="field">
+              <label htmlFor="owner_name">Owner name</label>
+              <input
+                id="owner_name"
+                type="text"
+                value={ownerName}
+                onChange={(e) => {
+                  const next = e.target.value
+                  setOwnerName(next)
+                  if (
+                    pickedOwner !== null &&
+                    next.trim().toLowerCase() !== pickedOwner.name.toLowerCase()
+                  ) {
+                    clearPickedOwner()
+                  }
+                  setNameConflicts([])
+                }}
+                disabled={isBusy}
+                autoComplete="off"
+              />
+            </div>
+
+            {pickedOwner !== null && (
+              <p className="step-meta">
+                Already a client
+                {pickedOwner.pet_count > 0
+                  ? `, with ${pickedOwner.pet_count} pet${pickedOwner.pet_count === 1 ? '' : 's'}`
+                  : ''}
+                .{' '}
+                <button
+                  type="button"
+                  className="linkish"
+                  disabled={isBusy}
+                  onClick={clearPickedOwner}
+                >
+                  Clear
+                </button>
+              </p>
+            )}
+
+            {pickedOwner === null && (
+              <div className="field">
+                <label htmlFor="owner_phone">Phone</label>
+                <input
+                  id="owner_phone"
+                  type="tel"
+                  value={ownerPhone}
+                  onChange={(e) => setOwnerPhone(e.target.value)}
+                  disabled={isBusy}
+                  autoComplete="off"
+                  placeholder="optional"
+                />
+                {nameConflicts.length > 0 && (
+                  <p className="field-note">
+                    Someone else with the same name? A phone number tells them apart.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
           {ownerHitsVisible.length > 0 && (
-            <ul className="dir-card-list">
+            <ul className="dir-card-list list-panel">
               {ownerHitsVisible.map((hit) => (
                 <li key={hit.owner_id}>
                   <button
@@ -915,7 +949,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
                       <span className="dir-card-meta">
                         {hit.phone ?? 'No phone'}
                         {hit.pet_count > 0
-                          ? ` · ${hit.pet_count} dog${hit.pet_count === 1 ? '' : 's'}`
+                          ? ` · ${hit.pet_count} pet${hit.pet_count === 1 ? '' : 's'}`
                           : ''}
                       </span>
                     </div>
@@ -929,7 +963,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
           {nameConflicts.length > 0 && (
             <>
               <p className="step-meta">Did you mean…?</p>
-              <ul className="dir-card-list">
+              <ul className="dir-card-list list-panel">
                 {nameConflicts.map((c) => (
                   <li key={c.owner_id}>
                     <button
@@ -952,38 +986,23 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
             </>
           )}
 
-          {pickedOwner === null && (
-            <div className="field">
-              <label htmlFor="owner_phone">
-                Phone (optional — needed to create a second person with the same
-                name)
-              </label>
-              <input
-                id="owner_phone"
-                type="tel"
-                value={ownerPhone}
-                onChange={(e) => setOwnerPhone(e.target.value)}
-                disabled={isBusy}
-                autoComplete="tel"
-              />
-            </div>
-          )}
-
-          <SpeciesChips
-            name="new_pet_species"
-            value={newPetSpecies}
-            onChange={setNewPetSpecies}
-            disabled={isBusy}
-          />
-          <div className="field">
-            <label htmlFor="pet_name">Pet name</label>
-            <input
-              id="pet_name"
-              type="text"
-              value={petName}
-              onChange={(e) => setPetName(e.target.value)}
+          <div className="rows">
+            <SpeciesChips
+              name="new_pet_species"
+              value={newPetSpecies}
+              onChange={setNewPetSpecies}
               disabled={isBusy}
             />
+            <div className="field">
+              <label htmlFor="pet_name">Pet name</label>
+              <input
+                id="pet_name"
+                type="text"
+                value={petName}
+                onChange={(e) => setPetName(e.target.value)}
+                disabled={isBusy}
+              />
+            </div>
           </div>
           <div className="actions action-bar">
             <button
@@ -1035,7 +1054,7 @@ export function Capture({ draft, startPet, onDone }: CaptureProps) {
             <h2 className="saved-next-title">Another pet from {afterSave.owner_name}?</h2>
             <p className="step-meta">Same date, its own timer.</p>
             {otherPets.length > 0 && (
-              <ul className="dir-card-list">
+              <ul className="dir-card-list list-panel">
                 {otherPets.map((d) => (
                   <li key={d.pet_id}>
                     <button

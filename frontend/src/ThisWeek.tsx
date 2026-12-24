@@ -8,7 +8,7 @@ import {
 } from './api'
 import { addDays, formatShortDate, mondayOf, parseISODate, toISODate, todayISODate } from './dates'
 import './ThisWeek.css'
-import { AllTimeLink, DayStrip, HeroCard, RecentCard, RentBar, TimingCard } from './ThisWeekCards'
+import { AllTimeLink, DayStrip, HeroCard, RecentCard, StandingPanel, TimingCard } from './ThisWeekCards'
 import { PeriodHeader } from './PeriodPicker'
 import { PixelDog } from './PixelDogs'
 import { DashboardSkeleton } from './ui'
@@ -118,10 +118,15 @@ export function ThisWeek({ onLogVisit }: ThisWeekProps) {
   const previous = previousRaw ? summaryWithoutVat(previousRaw, vatRate) : null
   const rent = data?.rent ? rentWithoutVat(data.rent) : null
 
+  // No grooms and no money either. A week with only an expense in it still has
+  // a profit to show.
+  const moneyMoved =
+    books !== null &&
+    (Number(books.totals.income_net) !== 0 || Number(books.totals.expenses_net) !== 0)
   const empty =
     mode === 'all'
       ? allTime === null || (summary !== undefined && summary.visit_count === 0)
-      : summary !== undefined && summary.visit_count === 0
+      : summary !== undefined && summary.visit_count === 0 && !moneyMoved
   const minN = data?.min_n
   const today = todayISODate()
   const capMinutes = data?.buffer_minutes ?? DEFAULT_BUFFER_MINUTES
@@ -172,6 +177,7 @@ export function ThisWeek({ onLogVisit }: ThisWeekProps) {
       {showBody && (
         <div className="this-week-body" key={periodKey}>
           {empty ? (
+            <>
             <section className="tw-card this-week-empty" aria-label="Empty period">
               <PixelDog who="collie" className="this-week-empty-dog" />
               <p className="this-week-empty-title">
@@ -181,12 +187,14 @@ export function ThisWeek({ onLogVisit }: ThisWeekProps) {
                     ? 'No grooms logged this week'
                     : 'No grooms logged this month'}
               </p>
-              <p className="step-meta">Log a visit and this screen fills in.</p>
-              {mode !== 'all' && rent ? <RentBar rent={rent} className="this-week-empty-rent" /> : null}
               <button type="button" className="primary" onClick={onLogVisit}>
                 Log a visit
               </button>
             </section>
+            {mode !== 'all' && (
+              <StandingPanel mode={mode} books={books} rent={rent} allTime={allTime} />
+            )}
+            </>
           ) : summary !== undefined && minN !== undefined ? (
             <>
               <HeroCard

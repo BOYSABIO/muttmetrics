@@ -330,6 +330,10 @@
   text-align: center;
 }
 
+.books-empty > .linkish {
+  align-self: center;
+}
+
 .books-empty-title {
   margin: 0.25rem 0 0;
   font-weight: 700;

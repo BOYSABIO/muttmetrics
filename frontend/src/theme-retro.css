@@ -621,7 +621,7 @@ input[type='checkbox']:focus-visible {
 }
 
 .client-list > li + li {
-  border-top: 1.5px dashed var(--line);
+  border-top: 1px solid var(--line);
 }
 
 .dir-card.client-row,

@@ -43,7 +43,9 @@ export function euroCents(n: number): string {
     currency: 'EUR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(n)
+  })
+    .format(n)
+    .replace('-', '−') // a real minus, like every other amount
 }
 
 /** VAT contained in a gross amount, as the server works it out (half up). */

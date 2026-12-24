@@ -337,6 +337,12 @@
   color: var(--ink-muted);
 }
 
+/* Something to do about this one. */
+.tw-stat-due .tw-stat-sub {
+  color: var(--clay);
+  font-weight: 600;
+}
+
 .tw-stat .tw-milestone-track {
   height: 0.55rem;
   margin: 0.4rem 0 0.15rem;
@@ -819,8 +825,3 @@
 }
 
 /* The rent bar on the empty week's card (paper, not the green hero). */
-.this-week-empty-rent {
-  align-self: stretch;
-  margin: 0.25rem 0 0.5rem;
-  text-align: left;
-}

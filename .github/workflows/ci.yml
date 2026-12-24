@@ -85,7 +85,9 @@ jobs:
         run: pip install -e ".[dev]"
       
       - name: pip-audit
-        run: pip-audit
+        # CVE-2026-137940 (Pillow): only affects ImageMath, which we never use.
+        # Fixed in Pillow 13.1.0 (due January 2027): then drop this flag and raise the pin.
+        run: pip-audit --ignore-vuln CVE-2026-137940
 
       - name: Ruff lint
         run: ruff check .

@@ -13,6 +13,7 @@ import { Snowfall } from './Snowfall'
 import { festiveEnabled, setFestiveEnabled } from './festive'
 import { setSoundEnabled, soundEnabled } from './sound'
 import { followSystemTheme, nextTheme, setThemeChoice, themeChoice } from './theme'
+import { okToLeave } from './unsaved'
 import { IconClients, IconEuro, IconHome, IconPlus, Toast } from './ui'
 
 type Screen = 'home' | 'capture'
@@ -29,6 +30,8 @@ function App() {
   const [resume, setResume] = useState<DraftVisit | null>(() => loadDraft())
   const [screen, setScreen] = useState<Screen>(resume === null ? 'home' : 'capture')
   const [area, setArea] = useState<Area>('this_week')
+  // A new number starts the area afresh.
+  const [areaVisit, setAreaVisit] = useState(0)
   const [startPet, setStartPet] = useState<SelectedPet | null>(null)
   const [message, setMessage] = useState('')
   const [sound, setSound] = useState(() => soundEnabled())
@@ -51,9 +54,17 @@ function App() {
   }, [adding])
 
   function goTo(next: Area): void {
-    if (next === area) return
+    if (!okToLeave()) return
+    // The tab you're on: back to its first screen (the client list, the entries).
+    if (next === area) {
+      window.scrollTo({ top: 0 })
+      if (next === 'this_week') return
+    }
     withTransition(() => {
       setArea(next)
+      setAreaVisit((n) => n + 1)
+      // What ＋ asked for has been and gone: don't open that form again.
+      setBooksIntent(null)
       setMessage('')
     }, AREA_ORDER.indexOf(next) > AREA_ORDER.indexOf(area) ? 'forward' : 'back')
   }
@@ -76,6 +87,7 @@ function App() {
 
   function pick(choice: QuickAddChoice): void {
     setAdding(false)
+    if (!okToLeave()) return
     if (choice === 'visit') {
       openCapture()
       return
@@ -166,9 +178,9 @@ function App() {
               <ThisWeek onLogVisit={openCapture} />
             )}
             {area === 'directory' && (
-              <Directory onStartVisit={startVisitForPet} />
+              <Directory key={areaVisit} onStartVisit={startVisitForPet} />
             )}
-            {area === 'money' && <Books intent={booksIntent} />}
+            {area === 'money' && <Books key={areaVisit} intent={booksIntent} />}
             <footer className="app-footer">
               <p className="app-version" aria-label={`App version ${APP_VERSION}`}>
                 v{APP_VERSION}

@@ -444,7 +444,7 @@ export function ExpenseForm({
           <p className="books-vat-line books-vat-preview">
             {total > 0 ? (
               <>
-                Total {euroCents(total)} incl. {euroCents(vatTotal)} VAT
+                incl. {euroCents(vatTotal)} VAT
                 {!split && ` (${rateLabel(lines[0].rate)})`}
               </>
             ) : (
@@ -564,7 +564,7 @@ export function ExpenseForm({
             autoComplete="off"
             value={counterparty}
             onChange={(e) => typeCounterparty(e.target.value)}
-            placeholder="e.g. dm, Shell, Fressnapf, the landlord"
+            placeholder="e.g. dm"
             disabled={busy}
           />
           <datalist id="known_counterparties">

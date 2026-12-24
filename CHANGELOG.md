@@ -10,6 +10,29 @@ Do **not** put client names, phone numbers, prices, or salon counts in this file
 
 ## [Unreleased]
 
+## [0.12.2] — 2026-12-22
+
+A second look at every screen: the client pages and New visit now look like the rest, and half-typed changes can't get lost. Screens only: no migration, nothing to do on the box beyond the deploy.
+
+### Changed
+
+- **An empty week still says where things stand:** on a Monday before the first groom, Home shows *Cash box*, the month's rent and *Total hours* under *No grooms logged this week*. A week with only an expense in it shows its profit
+- **Clients** has its title like every other page, and *missing basics* in the list's header is a button: it shows only the pets whose profile has a gap, *Show all* brings the rest back
+- **New visit** picks from the same kind of list as Clients (two columns on a computer), with when each pet was last in. When nobody matches it offers *New client*, and on a computer the ＋ beside the search says so too
+- **New client** is two short lists (the owner, the pet) with one line of help. That a phone number tells two people with the same name apart is said when it happens, not in the label
+- **An owner's page** matches the pet's: contact and preferences as lists, their pets as rows. *Locale* is **Language**, picked from a list ([#248](https://github.com/BOYSABIO/muttmetrics/issues/248))
+- **The Save bar appears when there's something to save** (pet, owner and visit pages). It used to cover the bottom of the page all the time
+- Edit visit: the date is one line with *Change*, and *Coat & notes* takes the full width on a computer
+- **Cash box** on Home says *by the books* (it's what the entries add up to, not a count). Below zero it says *count the cash*, on Money too
+- **The tab you're on takes you back to its first screen:** *Clients* on a pet's page goes to the list
+- Smaller things: one kind of minus sign, *Nobody called "…"* instead of *No matches*, long owner names end in *…*, the after photo's frame is as light as the lists around it, the search box's ✕ is in the app's colour
+
+### Fixed
+
+- **Half-typed changes could be lost without a question:** *Back* on an owner's page and on Edit visit, the tabs and *＋ New* from any of these pages, *Start visit* and the owner's name on a pet's page. They all ask first now, and so does closing the browser tab
+- Changing a pet's photo, or saving one of its visits, threw away half-typed changes on the pet's page
+- A money form opened from *＋ New* and cancelled opened again the next time you went to *Money*
+
 ## [0.12.1] — 2026-12-17
 
 A calmer Home and Money, and dark mode put right. Screens only: no migration, nothing to do on the box beyond the deploy.
