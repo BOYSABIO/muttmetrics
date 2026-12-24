@@ -1,11 +1,9 @@
 """Visit capture routes — create a visit row in Postgres."""
 
-from typing import Annotated
-
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.visits import (
     CreateVisitRequest,
     PatchVisitRequest,
@@ -24,8 +22,6 @@ from muttmetrics.models import Owner, Pet, Service, Visit
 from muttmetrics.services.visit_predictions import compute_visit_predictions
 
 router = APIRouter(tags=["visits"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.post(

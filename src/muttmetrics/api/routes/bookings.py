@@ -6,9 +6,8 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.bookings import (
     BookingIn,
     BookingOut,
@@ -18,8 +17,6 @@ from muttmetrics.api.schemas.bookings import (
 from muttmetrics.api.services import bookings
 
 router = APIRouter(tags=["bookings"], dependencies=[Depends(require_api_key)])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 @contextmanager

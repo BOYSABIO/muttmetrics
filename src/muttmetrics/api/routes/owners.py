@@ -1,11 +1,8 @@
 """Owner onboarding (create-or-get), search, and Directory profile reads."""
 
-from typing import Annotated
-
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.owners import (
     OwnerConflictCandidate,
     OwnerNameConflictDetail,
@@ -24,8 +21,6 @@ from muttmetrics.api.services.owners import (
 )
 
 router = APIRouter(tags=["owners"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.get("/owners", dependencies=[Depends(require_api_key)])

@@ -35,6 +35,7 @@ The calendar: the groomer's week, filled in by hand, with every booking one tap 
 ### Fixed
 
 - **Clients and New visit listed at most 50 pets.** From the 51st on, the ones at the end of the alphabet were missing without a word, and searching for them said nobody had that name
+- **"Saved" came a moment too early.** The app was told so just before the database had finished, so a list that reloaded right after could miss the new entry until the next look, and a save that failed at the very end would have been shown as saved. Now the database is done first. Needs FastAPI 0.121 or newer; the deploy installs it
 
 ## [0.13.0] — 2026-12-24
 
