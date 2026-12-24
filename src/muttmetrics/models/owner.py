@@ -11,6 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from muttmetrics.db.base import Base
 
 if TYPE_CHECKING:
+    from muttmetrics.models.booking import Booking
     from muttmetrics.models.pet import Pet
     from muttmetrics.models.visit import Visit
 
@@ -46,3 +47,6 @@ class Owner(Base):
     # Relationships
     pets: Mapped[list[Pet]] = relationship(back_populates="owner")
     visits: Mapped[list[Visit]] = relationship(back_populates="owner")
+    bookings: Mapped[list[Booking]] = relationship(
+        back_populates="owner", order_by="Booking.day, Booking.start_time"
+    )

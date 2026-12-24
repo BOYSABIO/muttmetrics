@@ -12,6 +12,7 @@ from muttmetrics.api.schemas.visits import (
     VisitResponse,
 )
 from muttmetrics.api.services import money
+from muttmetrics.api.services.bookings import link_visit
 from muttmetrics.api.services.visits import (
     delete_visit,
     load_visit,
@@ -87,6 +88,7 @@ def create_visit(body: CreateVisitRequest, session: DbSession) -> VisitResponse:
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    link_visit(session, visit)
     session.flush()
     reloaded = load_visit(session, visit.visit_id)
     assert reloaded is not None
@@ -137,6 +139,7 @@ def update_visit(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     visit = load_visit(session, visit_id)
     assert visit is not None
+    link_visit(session, visit)
     return _with_income(session, visit)
 
 

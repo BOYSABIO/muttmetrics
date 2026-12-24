@@ -129,7 +129,7 @@ test.describe('on a phone', () => {
     // On a phone everything is added from the ＋ in the bottom bar.
     await page.getByRole('button', { name: 'Money', exact: true }).click()
     await page.locator('.bottom-add').click()
-    await expect(page.getByRole('menuitem')).toHaveCount(4)
+    await expect(page.getByRole('menuitem')).toHaveCount(5)
     await page.getByRole('menuitem', { name: /Expense/ }).click()
     await expect(page.getByRole('dialog', { name: 'Expense' })).toBeVisible()
 

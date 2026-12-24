@@ -5,16 +5,17 @@ from __future__ import annotations
 import json
 import os
 import stat
-from datetime import date
+from datetime import date, time
 from pathlib import Path
 
 import pytest
 from ops.client_erase import erase_owner, erased_owner_name, erased_pet_name
 from ops.client_export import export_owner
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from muttmetrics.media import storage
-from muttmetrics.models import Owner, Pet, Photo, Visit
+from muttmetrics.models import Booking, BookingPet, Owner, Pet, Photo, Visit
 
 
 @pytest.fixture(autouse=True)
@@ -259,3 +260,39 @@ def test_export_is_owner_only(db_session: Session, tmp_path: Path, photo_root: P
     for f in dest.rglob("*"):
         if f.is_file():
             assert stat.S_IMODE(f.stat().st_mode) == 0o600, f.name
+
+
+def test_bookings_are_exported_and_erased(db_session: Session, tmp_path: Path) -> None:
+    owner, pet, visit = _owner_tree(db_session, name="Syn Booked", pet_name="Syn Booked Dog")
+
+    def booking(day: date, visit_id: int | None) -> Booking:
+        row = Booking(
+            owner_id=owner.owner_id,
+            day=day,
+            start_time=time(10, 30),
+            away=True,
+            place="Client's flat",
+            pets=[BookingPet(pet_id=pet.pet_id, position=0, minutes=60, visit_id=visit_id)],
+        )
+        db_session.add(row)
+        db_session.flush()
+        return row
+
+    groomed = booking(date(2026, 3, 2), visit.visit_id)
+    booking(date(2027, 3, 2), None)
+    db_session.expire_all()
+
+    dest = export_owner(db_session, owner.owner_id, export_root=tmp_path / "exports")
+    payload = json.loads((dest / "owner.json").read_text(encoding="utf-8"))
+    assert [(b["day"], b["start_time"], b["place"]) for b in payload["bookings"]] == [
+        ("2026-03-02", "10:30", "Client's flat"),
+        ("2027-03-02", "10:30", "Client's flat"),
+    ]
+
+    report = erase_owner(db_session, owner.owner_id, apply=True)
+    assert (report.bookings_removed, report.booking_places_cleared) == (1, 1)
+    left = db_session.scalars(select(Booking).where(Booking.owner_id == owner.owner_id)).all()
+    assert [(b.booking_id, b.place, b.pets[0].visit_id) for b in left] == [
+        (groomed.booking_id, None, visit.visit_id)
+    ]
+    assert erase_owner(db_session, owner.owner_id, apply=True).already_erased

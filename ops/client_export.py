@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from muttmetrics.db.session import session_scope
 from muttmetrics.media import storage
-from muttmetrics.models import Owner, Pet, Visit
+from muttmetrics.models import Booking, Owner, Pet, Visit
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EXPORT_ROOT = REPO_ROOT / "data" / "exports"
@@ -42,6 +42,27 @@ def _jsonable(value: Any) -> Any:
     if isinstance(value, list):
         return [_jsonable(v) for v in value]
     return str(value)
+
+
+def _booking_dict(booking: Booking) -> dict[str, Any]:
+    return {
+        "booking_id": booking.booking_id,
+        "day": _jsonable(booking.day),
+        "start_time": booking.start_time.strftime("%H:%M"),
+        "away": booking.away,
+        "place": booking.place,
+        "status": booking.status,
+        "created_at": _jsonable(booking.created_at),
+        "pets": [
+            {
+                "pet_id": row.pet_id,
+                "service_id": row.service_id,
+                "minutes": row.minutes,
+                "visit_id": row.visit_id,
+            }
+            for row in booking.pets
+        ],
+    }
 
 
 def owner_payload(owner: Owner) -> dict[str, Any]:
@@ -135,6 +156,7 @@ def owner_payload(owner: Owner) -> dict[str, Any]:
         "client_since": _jsonable(owner.client_since),
         "notes": owner.notes,
         "pets": pets_out,
+        "bookings": [_booking_dict(b) for b in owner.bookings],
     }
 
 
@@ -147,6 +169,7 @@ def load_owner_tree(session: Session, owner_id: int) -> Owner | None:
             selectinload(Owner.pets).selectinload(Pet.visits).selectinload(Visit.visit_add_ons),
             selectinload(Owner.pets).selectinload(Pet.photos),
             selectinload(Owner.pets).selectinload(Pet.changes),
+            selectinload(Owner.bookings).selectinload(Booking.pets),
         )
     )
     return session.scalars(stmt).first()

@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ops.photo_purge import default_backup_root, photos_for_owner, purge_photos  # noqa: E402
 
 from muttmetrics.db.session import session_scope  # noqa: E402
-from muttmetrics.models import Owner, Pet, Visit  # noqa: E402
+from muttmetrics.models import Booking, Owner, Pet, Visit  # noqa: E402
 
 # Stable placeholders — also the idempotency signal.
 OWNER_NAME_FMT = "Erased client #{owner_id}"
@@ -56,6 +56,8 @@ class EraseReport:
     owner_fields_cleared: list[str] = field(default_factory=list)
     pets_renamed: list[int] = field(default_factory=list)
     visits_scrubbed: list[int] = field(default_factory=list)
+    bookings_removed: int = 0
+    booking_places_cleared: int = 0
 
 
 def _owner_needs_scrub(owner: Owner) -> bool:
@@ -125,8 +127,18 @@ def erase_owner(
     pets_need = [p for p in owner.pets if _pet_needs_scrub(p)]
     visits_need = [v for p in owner.pets for v in p.visits if _visit_needs_scrub(v)]
     owner_need = _owner_needs_scrub(owner)
+    # A plan that never became a groom says nothing worth keeping; one that did
+    # keeps its times but not the place, which can be the client's address.
+    bookings = session.scalars(
+        select(Booking).options(selectinload(Booking.pets)).where(Booking.owner_id == owner_id)
+    ).all()
+    unused = [b for b in bookings if all(row.visit_id is None for row in b.pets)]
+    places = [b for b in bookings if b not in unused and b.place is not None]
+    report.bookings_removed = len(unused)
+    report.booking_places_cleared = len(places)
 
-    if not owner_need and not pets_need and not visits_need and report.photo_count == 0:
+    nothing_left = not (owner_need or pets_need or visits_need or unused or places)
+    if nothing_left and report.photo_count == 0:
         report.already_erased = True
         return report
 
@@ -151,6 +163,11 @@ def erase_owner(
     report.photos_rows_deleted = purged.rows_deleted
     report.backup_copies_deleted = purged.backup_copies_deleted
     session.flush()
+
+    for booking in unused:
+        session.delete(booking)
+    for booking in places:
+        booking.place = None
 
     # 2) Scrub free text on visits, then pets, then owner (same transaction).
     for pet in owner.pets:
@@ -227,6 +244,10 @@ def main() -> int:
         print(f"pets to anonymise: {report.pets_renamed}")
     if report.visits_scrubbed:
         print(f"visits free-text to clear: {report.visits_scrubbed}")
+    if report.bookings_removed:
+        print(f"bookings without a groom to delete: {report.bookings_removed}")
+    if report.booking_places_cleared:
+        print(f"booking places to clear: {report.booking_places_cleared}")
 
     if not args.apply:
         print("\nDry run - nothing changed. Re-run with --apply to erase.")

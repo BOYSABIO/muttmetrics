@@ -42,6 +42,8 @@ Compliance (visit rows actually exist) is the product gate. Fancy UI and booking
 
 **Amendment (2026-10-16, #157):** Responsive shell — phone column preserved for capture; wide screens use page width for Clients + This week. **Landing:** open on **This week** (dashboard home). Capture is an action (**+** → visit flow), not a peer tab. **Clients** (dog/owner directory) is one secondary header link. Capture UI stays phone-width even on a laptop.
 
+**Amendment (2026-12-24):** The groomer asked for a calendar, so booking is no longer a non-goal as a whole: **0.14.0 ships a week he fills in by hand** ([ADR-005](../architecture/adr/005-bookings.md), the first step of the [#44](https://github.com/BOYSABIO/muttmetrics/issues/44) path bet). It earns its place as data, too: planned against actual time, cancellations, no-shows, lead time. Clients still book by message; online booking, reminders and automation stay later ambition.
+
 Stack for that path: Python, Postgres, SQLAlchemy, Alembic, FastAPI. Groomer capture UI path (teach + build): **A** thin HTML/Jinja ([#63](https://github.com/BOYSABIO/muttmetrics/issues/63)) → **B** Vite + React + TS SPA ([#69](https://github.com/BOYSABIO/muttmetrics/issues/69)) → **C** Next graduate for owner surfaces ([#41](https://github.com/BOYSABIO/muttmetrics/issues/41)). Same Python API throughout.
 
 **Amendment (2026-09-24):** Stage **A** is retired — Jinja `/capture` removed in [#86](https://github.com/BOYSABIO/muttmetrics/issues/86). **B** (React SPA) is the only groomer capture UI. **C** remains later for owner surfaces.
@@ -52,7 +54,7 @@ Stack for that path: Python, Postgres, SQLAlchemy, Alembic, FastAPI. Groomer cap
 
 These are **not** what MuttMetrics is *today*, and they are not the next milestones:
 
-- Booking calendar / appointment management as the current product
+- **Online** booking: clients picking slots, confirmations, reminders (the groomer's own calendar shipped in 0.14.0, see the amendment above)
 - Invoicing, payments, deposits
 - WhatsApp/SMS CRM or blast messaging
 - Becoming a full salon OS before capture + prediction work

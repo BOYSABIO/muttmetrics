@@ -1,10 +1,11 @@
 import { useEffect, type ReactNode } from 'react'
-import { IconCoins, IconEuro, IconScissors, IconSwap } from './ui'
+import { IconCalendar, IconCoins, IconEuro, IconScissors, IconSwap } from './ui'
 
-export type QuickAddChoice = 'visit' | 'expense' | 'owner' | 'count'
+export type QuickAddChoice = 'visit' | 'booking' | 'expense' | 'owner' | 'count'
 
 const CHOICES: { value: QuickAddChoice; icon: ReactNode; title: string; hint: string }[] = [
   { value: 'visit', icon: <IconScissors size={18} />, title: 'New visit', hint: 'A groom: time, price, tip' },
+  { value: 'booking', icon: <IconCalendar size={18} />, title: 'Booking', hint: 'A groom to come: day, time, place' },
   { value: 'expense', icon: <IconEuro size={18} />, title: 'Expense', hint: 'Something paid for the salon' },
   { value: 'owner', icon: <IconSwap size={18} />, title: 'Owner money', hint: 'Put money in or take it out' },
   { value: 'count', icon: <IconCoins size={18} />, title: 'Count the cash', hint: 'Check the box against the books' },

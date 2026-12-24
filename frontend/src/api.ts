@@ -883,3 +883,92 @@ export function attachReceipt(entryId: number, receipt: File): Promise<MoneySave
 export function fileUrl(fileId: number, thumb = false): string {
   return `/api/money/files/${fileId}${thumb ? '?size=thumb' : ''}`
 }
+
+// --- the calendar (ADR-005) ---
+
+export type BookingStatus = 'booked' | 'cancelled' | 'no_show'
+
+export type BookingPet = {
+  pet_id: number
+  name: string
+  species: Species
+  service_id: number | null
+  service_name: string | null
+  /** "10:30": this pet's own start, after the ones before it */
+  start_time: string
+  minutes: number
+  suggested_minutes: number | null
+  /** The groom it became; set = done */
+  visit_id: number | null
+  next_time_note: string | null
+}
+
+/** One owner coming in at one time, with one or more pets back to back. */
+export type Booking = {
+  booking_id: number
+  owner_id: number
+  owner_name: string
+  owner_phone: string | null
+  day: string
+  start_time: string
+  /** All pets together */
+  minutes: number
+  /** Not at the salon; `place` says where, if he wrote it down */
+  away: boolean
+  place: string | null
+  status: BookingStatus
+  pets: BookingPet[]
+}
+
+export type BookingBody = {
+  owner_id: number
+  day: string
+  start_time: string
+  away: boolean
+  place: string | null
+  pets: {
+    pet_id: number
+    service_id: number | null
+    minutes: number
+    suggested_minutes: number | null
+  }[]
+}
+
+/** What to fill in for a pet, and what the minutes are based on. */
+export type BookingSuggestion = {
+  service_id: number | null
+  minutes: number | null
+  basis: 'history' | 'breed' | 'service' | null
+  visits: number
+}
+
+export function fetchBookings(start: string, end: string): Promise<Booking[]> {
+  return getJson(`/bookings?${new URLSearchParams({ start, end }).toString()}`)
+}
+
+export function fetchBookingPlaces(): Promise<string[]> {
+  return getJson('/bookings/places')
+}
+
+export function fetchBookingSuggestion(
+  petId: number,
+  serviceId: number | null,
+): Promise<BookingSuggestion> {
+  const qs = serviceId === null ? '' : `?service_id=${serviceId}`
+  return getJson(`/pets/${petId}/booking-suggestion${qs}`)
+}
+
+/** A new booking, or everything about an existing one. */
+export function saveBooking(body: BookingBody, bookingId: number | null): Promise<Booking> {
+  return bookingId === null
+    ? sendJson('POST', '/bookings', body)
+    : sendJson('PUT', `/bookings/${bookingId}`, body)
+}
+
+export function setBookingStatus(bookingId: number, status: BookingStatus): Promise<Booking> {
+  return sendJson('PATCH', `/bookings/${bookingId}`, { status })
+}
+
+export function deleteBooking(bookingId: number): Promise<void> {
+  return sendDelete(`/bookings/${bookingId}`)
+}

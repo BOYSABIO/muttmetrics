@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import { APP_NAME, APP_VERSION, BUSINESS_NAME } from './brand'
 import { Books, type BooksIntent } from './Books'
-import { Capture } from './Capture'
-import { Directory } from './Directory'
-import { loadDraft, type DraftVisit, type SelectedPet } from './draft'
+import { Calendar } from './Calendar'
+import { Capture, type VisitStart } from './Capture'
+import { ComingUp } from './ComingUp'
+import { Directory, type ClientPage } from './Directory'
+import { mondayOf, toISODate } from './dates'
+import { loadDraft, type DraftVisit } from './draft'
 import { withTransition } from './motion'
 import './nav.css'
 import { QuickAdd, type QuickAddChoice } from './QuickAdd'
@@ -14,14 +17,14 @@ import { festiveEnabled, setFestiveEnabled } from './festive'
 import { setSoundEnabled, soundEnabled } from './sound'
 import { followSystemTheme, nextTheme, setThemeChoice, themeChoice } from './theme'
 import { okToLeave } from './unsaved'
-import { IconClients, IconEuro, IconHome, IconPlus, Toast } from './ui'
+import { IconCalendar, IconClients, IconEuro, IconHome, IconPlus, Toast } from './ui'
 
 type Screen = 'home' | 'capture'
 /** Home shell destinations. Capture is an action (+), not a peer tab. */
-type Area = 'this_week' | 'directory' | 'money'
+type Area = 'this_week' | 'directory' | 'calendar' | 'money'
 
 /** Left to right, as the tabs sit: going right slides forward. */
-const AREA_ORDER: Area[] = ['this_week', 'directory', 'money']
+const AREA_ORDER: Area[] = ['this_week', 'directory', 'calendar', 'money']
 
 /** The shell: home (dashboard / clients / money) or the capture flow. */
 function App() {
@@ -32,7 +35,11 @@ function App() {
   const [area, setArea] = useState<Area>('this_week')
   // A new number starts the area afresh.
   const [areaVisit, setAreaVisit] = useState(0)
-  const [startPet, setStartPet] = useState<SelectedPet | null>(null)
+  const [visitStart, setVisitStart] = useState<VisitStart | null>(null)
+  // The calendar's week, and a page opened from a booking (Back returns there).
+  const [calendarWeek, setCalendarWeek] = useState(() => toISODate(mondayOf(new Date())))
+  const [calendarNew, setCalendarNew] = useState<number | null>(null)
+  const [fromBooking, setFromBooking] = useState<(ClientPage & { area: Area }) | null>(null)
   const [message, setMessage] = useState('')
   const [sound, setSound] = useState(() => soundEnabled())
   const [festive, setFestive] = useState(() => festiveEnabled())
@@ -60,29 +67,54 @@ function App() {
       window.scrollTo({ top: 0 })
       if (next === 'this_week') return
     }
+    // The Calendar tab always means now; Back from a pet keeps its week.
+    setCalendarWeek(toISODate(mondayOf(new Date())))
     withTransition(() => {
       setArea(next)
       setAreaVisit((n) => n + 1)
       // What ＋ asked for has been and gone: don't open that form again.
       setBooksIntent(null)
+      setCalendarNew(null)
+      setFromBooking(null)
       setMessage('')
     }, AREA_ORDER.indexOf(next) > AREA_ORDER.indexOf(area) ? 'forward' : 'back')
   }
 
   function openCapture(): void {
     withTransition(() => {
-      setStartPet(null)
+      setVisitStart(null)
       setMessage('')
       setScreen('capture')
     }, 'up')
   }
 
-  function startVisitForPet(dog: SelectedPet): void {
+  function startVisit(start: VisitStart): void {
     withTransition(() => {
-      setStartPet(dog)
+      setVisitStart(start)
+      setCalendarNew(null)
       setMessage('')
       setScreen('capture')
     }, 'up')
+  }
+
+  /** A pet's or owner's page from a booking; Back goes to where it was tapped. */
+  function openClientPage(page: ClientPage): void {
+    withTransition(() => {
+      setFromBooking({ ...page, area })
+      setArea('directory')
+      setAreaVisit((n) => n + 1)
+      setCalendarNew(null)
+      setMessage('')
+    }, 'forward')
+  }
+
+  function leaveClientPage(): void {
+    withTransition(() => {
+      setArea(fromBooking?.area ?? 'calendar')
+      setAreaVisit((n) => n + 1)
+      setFromBooking(null)
+      setMessage('')
+    }, 'back')
   }
 
   function pick(choice: QuickAddChoice): void {
@@ -90,6 +122,15 @@ function App() {
     if (!okToLeave()) return
     if (choice === 'visit') {
       openCapture()
+      return
+    }
+    if (choice === 'booking') {
+      const ask = (): void => {
+        setCalendarNew(Date.now())
+        setArea('calendar')
+      }
+      if (area === 'calendar') ask()
+      else withTransition(ask, 'forward')
       return
     }
     const next: BooksIntent = { name: choice, key: Date.now() }
@@ -107,7 +148,7 @@ function App() {
   function leaveCapture(doneMessage: string): void {
     withTransition(() => {
       setResume(null)
-      setStartPet(null)
+      setVisitStart(null)
       setMessage(doneMessage)
       setScreen('home')
     }, 'down')
@@ -156,6 +197,14 @@ function App() {
                 <button
                   type="button"
                   className="home-link"
+                  aria-current={area === 'calendar' ? 'page' : undefined}
+                  onClick={() => goTo('calendar')}
+                >
+                  Calendar
+                </button>
+                <button
+                  type="button"
+                  className="home-link"
                   aria-current={area === 'money' ? 'page' : undefined}
                   onClick={() => goTo('money')}
                 >
@@ -175,10 +224,37 @@ function App() {
             {festive && <Snowfall />}
             <Toast message={message} onClear={() => setMessage('')} />
             {area === 'this_week' && (
-              <ThisWeek onLogVisit={openCapture} />
+              <ThisWeek
+                onLogVisit={openCapture}
+                comingUp={
+                  <ComingUp
+                    onStartVisit={startVisit}
+                    onOpenPet={(id) => openClientPage({ pet: id })}
+                    onOpenOwner={(id) => openClientPage({ owner: id })}
+                    onCalendar={() => goTo('calendar')}
+                    onBook={() => pick('booking')}
+                  />
+                }
+              />
             )}
             {area === 'directory' && (
-              <Directory key={areaVisit} onStartVisit={startVisitForPet} />
+              <Directory
+                key={areaVisit}
+                onStartVisit={(pet) => startVisit({ pet })}
+                openAt={fromBooking}
+                onLeave={leaveClientPage}
+              />
+            )}
+            {area === 'calendar' && (
+              <Calendar
+                key={areaVisit}
+                weekStart={calendarWeek}
+                onWeek={setCalendarWeek}
+                addNew={calendarNew}
+                onStartVisit={startVisit}
+                onOpenPet={(id) => openClientPage({ pet: id })}
+                onOpenOwner={(id) => openClientPage({ owner: id })}
+              />
             )}
             {area === 'money' && <Books key={areaVisit} intent={booksIntent} />}
             <footer className="app-footer">
@@ -248,7 +324,7 @@ function App() {
             <button
               type="button"
               className="bottom-tab bottom-add"
-              aria-label="New: visit, expense, owner money, count the cash"
+              aria-label="New: visit, booking, expense, owner money, count the cash"
               aria-haspopup="menu"
               aria-expanded={adding}
               onClick={() => setAdding(!adding)}
@@ -257,6 +333,17 @@ function App() {
                 <IconPlus size={18} />
               </span>
               New
+            </button>
+            <button
+              type="button"
+              className="bottom-tab"
+              aria-current={area === 'calendar' ? 'page' : undefined}
+              onClick={() => goTo('calendar')}
+            >
+              <span className="bottom-tab-icon" aria-hidden>
+                <IconCalendar size={20} />
+              </span>
+              Calendar
             </button>
             <button
               type="button"
@@ -275,7 +362,7 @@ function App() {
       )}
 
       {screen === 'capture' && (
-        <Capture draft={resume} startPet={startPet} onDone={leaveCapture} />
+        <Capture draft={resume} start={visitStart} onDone={leaveCapture} />
       )}
     </main>
   )

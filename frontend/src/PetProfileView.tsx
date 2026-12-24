@@ -26,8 +26,8 @@ import {
   HANDLING,
   SEXES,
   SIZES,
-  coatTypeLabel,
-  handlingLabel,
+  petFlags,
+  petSummary,
   sizeLabel,
 } from './petVocab'
 
@@ -337,20 +337,8 @@ export function PetProfileView({
     form.handlingScore !== '',
   ].filter(Boolean).length
 
-  const breedName =
-    breeds.find((b) => String(b.breed_id) === String(profile.breed_id ?? ''))?.name_en ?? null
-  const summary = [
-    breedName,
-    sizeLabel(profile.size_band),
-    coatTypeLabel(profile.species, profile.coat_type),
-    handlingLabel(profile.handling_score),
-  ].filter((x): x is string => x !== null)
-  const flags = [
-    profile.muzzle_required === true ? 'Muzzle' : null,
-    profile.two_person_job === true ? 'Two people' : null,
-    profile.senior_flag === true ? 'Senior' : null,
-    profile.health_notes ? 'Health note' : null,
-  ].filter((x): x is string => x !== null)
+  const summary = petSummary(profile, breeds)
+  const flags = petFlags(profile)
 
   const coatHint = COAT_TYPES[form.species].find((o) => o.value === form.coatType)?.hint
 

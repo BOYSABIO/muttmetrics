@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   errorMessage,
   fetchMetricsPeriod,
@@ -26,6 +26,8 @@ const MODE_STORAGE_KEY = 'muttmetrics.metricsMode'
 
 type ThisWeekProps = {
   onLogVisit: () => void
+  /** The next days' bookings, beside the numbers; not for a period that's over. */
+  comingUp?: ReactNode
 }
 
 /** The answer to one request, tagged with the request it answers. */
@@ -51,11 +53,11 @@ async function loadBooks(start?: string, end?: string): Promise<PeriodMoney | nu
 
 /**
  * Home: how it's going, for a week, a month or all time (0.12.0). Read top
- * to bottom in the order it matters: profit, with the cash box and the rent
- * under it; the grooms, hours and € / hour behind it; the days beside € / hour
- * by coat. Each number shows once. Timing and all time are quiet lines below.
+ * to bottom in the order it matters: profit, the grooms, hours and € / hour
+ * behind it, the cash box and the rent, with the next days' bookings beside
+ * them (under them on a phone); then the days beside € / hour by coat. Each number shows once. Timing and all time are quiet lines below.
  */
-export function ThisWeek({ onLogVisit }: ThisWeekProps) {
+export function ThisWeek({ onLogVisit, comingUp }: ThisWeekProps) {
   const period = usePeriod(MODE_STORAGE_KEY)
   const { mode } = period
   const [result, setResult] = useState<LoadResult | null>(null)
@@ -150,6 +152,7 @@ export function ThisWeek({ onLogVisit }: ThisWeekProps) {
           )
 
   const periodKey = mode === 'all' ? (allTime?.first_visit_date ?? 'all') : period.start
+  const upcoming = period.away ? null : (comingUp ?? null)
   const showBody = data !== null && minN !== undefined && (mode === 'all' || summary !== undefined)
 
   return (
@@ -166,53 +169,63 @@ export function ThisWeek({ onLogVisit }: ThisWeekProps) {
         </p>
       )}
 
-      {loading && (
-        <DashboardSkeleton
-          label={
-            mode === 'all' ? 'Loading all time…' : mode === 'week' ? 'Loading week…' : 'Loading month…'
-          }
-        />
-      )}
+      {/* The numbers first; what's coming beside them, or under them on a phone. */}
+      <div className={upcoming === null ? 'tw-top' : 'tw-top has-side'}>
+        <div className="tw-top-main">
+          {loading && (
+            <DashboardSkeleton
+              label={
+                mode === 'all' ? 'Loading all time…' : mode === 'week' ? 'Loading week…' : 'Loading month…'
+              }
+            />
+          )}
+          {showBody && (
+            <div className="this-week-body" key={periodKey}>
+              {empty ? (
+                <>
+                <section className="tw-card this-week-empty" aria-label="Empty period">
+                  <PixelDog who="collie" className="this-week-empty-dog" />
+                  <p className="this-week-empty-title">
+                    {mode === 'all'
+                      ? 'No grooms logged yet'
+                      : mode === 'week'
+                        ? 'No grooms logged this week'
+                        : 'No grooms logged this month'}
+                  </p>
+                  <button type="button" className="primary" onClick={onLogVisit}>
+                    Log a visit
+                  </button>
+                </section>
+                {mode !== 'all' && (
+                  <StandingPanel mode={mode} books={books} rent={rent} allTime={allTime} />
+                )}
+                </>
+              ) : summary !== undefined && minN !== undefined ? (
+                <>
+                  <HeroCard
+                    mode={mode}
+                    summary={summary}
+                    previous={previous}
+                    partial={mode === 'all' ? false : (data.previous_is_partial ?? false)}
+                    minN={minN}
+                    milestone={
+                      mode === 'all' && allTime ? nextMilestone(allTime.summary.visit_count) : undefined
+                    }
+                    rent={rent}
+                    allTime={allTime}
+                    books={books}
+                    previousBooks={previousBooks}
+                  />
+                </>
+              ) : null}
+            </div>
+          )}
+        </div>
+        {upcoming}
+      </div>
 
       {showBody && (
-        <div className="this-week-body" key={periodKey}>
-          {empty ? (
-            <>
-            <section className="tw-card this-week-empty" aria-label="Empty period">
-              <PixelDog who="collie" className="this-week-empty-dog" />
-              <p className="this-week-empty-title">
-                {mode === 'all'
-                  ? 'No grooms logged yet'
-                  : mode === 'week'
-                    ? 'No grooms logged this week'
-                    : 'No grooms logged this month'}
-              </p>
-              <button type="button" className="primary" onClick={onLogVisit}>
-                Log a visit
-              </button>
-            </section>
-            {mode !== 'all' && (
-              <StandingPanel mode={mode} books={books} rent={rent} allTime={allTime} />
-            )}
-            </>
-          ) : summary !== undefined && minN !== undefined ? (
-            <>
-              <HeroCard
-                mode={mode}
-                summary={summary}
-                previous={previous}
-                partial={mode === 'all' ? false : (data.previous_is_partial ?? false)}
-                minN={minN}
-                milestone={
-                  mode === 'all' && allTime ? nextMilestone(allTime.summary.visit_count) : undefined
-                }
-                rent={rent}
-                allTime={allTime}
-                books={books}
-                previousBooks={previousBooks}
-              />
-            </>
-          ) : null}
+        <div className="this-week-body" key={`${periodKey}-more`}>
           {/* Side by side on a computer, one under the other on a phone. */}
           <div className="tw-grid">
             {mode !== 'all' && !empty && (

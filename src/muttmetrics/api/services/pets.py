@@ -113,12 +113,13 @@ def search_pets(
     session: Session,
     *,
     q: str | None = None,
-    limit: int = 50,
+    limit: int = 5000,
 ) -> list[PetSearchItem]:
     """
     Directory list: pets with owner display name.
 
-    Empty / blank q -> up to `limit` pets (browse).
+    Empty / blank q -> every pet: the screens filter this list themselves, so a
+    pet cut off here would look like it doesn't exist. `limit` is a safety net.
     Non-empty q -> pet.name ILIKE %q% (case-insensitive).
     last_visit_date is live from visit rows (eligible statuses only), not the
     stored pet.last_visit_date column (#171)

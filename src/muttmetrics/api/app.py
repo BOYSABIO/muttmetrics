@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from muttmetrics import __version__
 from muttmetrics.api.routes.add_ons import router as add_ons_router
+from muttmetrics.api.routes.bookings import router as bookings_router
 from muttmetrics.api.routes.breeds import router as breeds_router
 from muttmetrics.api.routes.health import router as health_router
 from muttmetrics.api.routes.metrics import router as metrics_router
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(breeds_router)
     app.include_router(metrics_router)
     app.include_router(money_router)
+    app.include_router(bookings_router)
     return app
 
 
