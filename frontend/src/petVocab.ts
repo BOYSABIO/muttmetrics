@@ -5,7 +5,7 @@
  * Why each field exists: docs/architecture/pet-data.md.
  */
 
-import type { Species } from './api'
+import type { BreedListItem, PetProfile, Species } from './api'
 
 export type Option<V extends string> = { value: V; label: string; hint?: string }
 
@@ -82,4 +82,25 @@ export function basicsLabel(missing: readonly ('breed' | 'size' | 'coat' | 'hand
   return words.length <= 1
     ? (words[0] ?? '')
     : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
+/** The basics in one line: "Poodle · Small · Curly · Easy". Only what's known. */
+export function petSummary(profile: PetProfile, breeds: BreedListItem[]): string[] {
+  const breed = breeds.find((b) => String(b.breed_id) === String(profile.breed_id ?? ''))
+  return [
+    breed?.name_en ?? null,
+    sizeLabel(profile.size_band),
+    coatTypeLabel(profile.species, profile.coat_type),
+    handlingLabel(profile.handling_score),
+  ].filter((x): x is string => x !== null)
+}
+
+/** What to know before the pet is on the table. */
+export function petFlags(profile: PetProfile): string[] {
+  return [
+    profile.muzzle_required === true ? 'Muzzle' : null,
+    profile.two_person_job === true ? 'Two people' : null,
+    profile.senior_flag === true ? 'Senior' : null,
+    profile.health_notes ? 'Health note' : null,
+  ].filter((x): x is string => x !== null)
 }

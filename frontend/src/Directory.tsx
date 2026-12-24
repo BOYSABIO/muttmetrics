@@ -23,12 +23,20 @@ import { OwnerProfileView } from './OwnerProfileView'
 import { speciesLabel } from './species'
 import { ListSkeleton, SlowOverlay, Toast } from './ui'
 
+/** One client page to open at. */
+export type ClientPage = { pet?: number; owner?: number }
+
 type DirectoryProps = {
   onStartVisit?: (dog: SelectedPet) => void
+  /** Open at this page (from a booking); Back then goes to `onLeave`. */
+  openAt?: ClientPage | null
+  onLeave?: () => void
 }
 
 /** Clients: searchable dog list, opening a dog or owner profile. */
-export function Directory({ onStartVisit }: DirectoryProps) {
+export function Directory({ onStartVisit, openAt = null, onLeave }: DirectoryProps) {
+  const petAt = openAt?.pet ?? null
+  const ownerAt = openAt?.owner ?? null
   const [message, setMessage] = useState('')
   const [query, setQuery] = useState('')
   // Only the pets whose profile still has a gap (#247).
@@ -63,7 +71,14 @@ export function Directory({ onStartVisit }: DirectoryProps) {
   useEffect(() => {
     void (async () => {
       try {
-        const [dogs, breedRows] = await Promise.all([searchPets(''), listBreeds()])
+        const [dogs, breedRows, pet, owner] = await Promise.all([
+          searchPets(''),
+          listBreeds(),
+          petAt === null ? null : fetchPetProfile(petAt),
+          ownerAt === null ? null : fetchOwnerProfile(ownerAt),
+        ])
+        setOpenPet(pet)
+        setOpenOwner(owner)
         setResults(dogs)
         setBreeds(breedRows)
         setListStatus('ready')
@@ -73,7 +88,7 @@ export function Directory({ onStartVisit }: DirectoryProps) {
         setMessage(errorMessage(error))
       }
     })()
-  }, [])
+  }, [petAt, ownerAt])
 
   /** Reload the client list, e.g. after a rename, so Back shows fresh rows. */
   async function refreshList(): Promise<void> {
@@ -124,6 +139,10 @@ export function Directory({ onStartVisit }: DirectoryProps) {
   }
 
   function closeProfiles(): void {
+    if (openAt !== null && onLeave !== undefined) {
+      onLeave()
+      return
+    }
     withTransition(() => {
       setOpenPet(null)
       setOpenOwner(null)

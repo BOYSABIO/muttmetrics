@@ -2,6 +2,7 @@
 
 import secrets
 from collections.abc import Generator
+from typing import Annotated
 
 from fastapi import Depends, HTTPException
 from fastapi.security import APIKeyHeader
@@ -34,3 +35,10 @@ def get_db() -> Generator[Session]:
         raise
     finally:
         session.close()
+
+
+# What every route takes. Function scope: the commit is over before the reply
+# goes out. FastAPI's default is the other way round, so the app heard "saved"
+# too early: a reload right after could miss the new row, and a commit that
+# failed would have been reported as a success.
+DbSession = Annotated[Session, Depends(get_db, scope="function")]

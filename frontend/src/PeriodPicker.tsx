@@ -26,6 +26,49 @@ const MODES: { mode: PeriodMode; label: string; aria?: string }[] = [
   { mode: 'all', label: 'All', aria: 'All time' },
 ]
 
+/** ‹ range ›, on its own where the period is always a week (the calendar). */
+export function RangeStepper({
+  range,
+  unit,
+  canPrev = true,
+  canNext = true,
+  onPrev,
+  onNext,
+}: {
+  range: string
+  unit: 'week' | 'month'
+  canPrev?: boolean
+  canNext?: boolean
+  onPrev: () => void
+  onNext: () => void
+}) {
+  return (
+    <div className="week-nav-pill">
+      <button
+        type="button"
+        className="week-nav-btn"
+        aria-label={`Previous ${unit}`}
+        disabled={!canPrev}
+        onClick={onPrev}
+      >
+        <Chevron dir="left" />
+      </button>
+      <p className="week-nav-range" aria-live="polite">
+        {range}
+      </p>
+      <button
+        type="button"
+        className="week-nav-btn"
+        aria-label={`Next ${unit}`}
+        disabled={!canNext}
+        onClick={onNext}
+      >
+        <Chevron dir="right" />
+      </button>
+    </div>
+  )
+}
+
 export function PeriodPicker({
   period,
   allLabel,
@@ -63,29 +106,14 @@ export function PeriodPicker({
           </p>
         </div>
       ) : (
-        <div className="week-nav-pill">
-          <button
-            type="button"
-            className="week-nav-btn"
-            aria-label={mode === 'week' ? 'Previous week' : 'Previous month'}
-            disabled={!period.canPrev}
-            onClick={period.goPrev}
-          >
-            <Chevron dir="left" />
-          </button>
-          <p className="week-nav-range" aria-live="polite">
-            {period.range}
-          </p>
-          <button
-            type="button"
-            className="week-nav-btn"
-            aria-label={mode === 'week' ? 'Next week' : 'Next month'}
-            disabled={!period.canNext}
-            onClick={period.goNext}
-          >
-            <Chevron dir="right" />
-          </button>
-        </div>
+        <RangeStepper
+          range={period.range}
+          unit={mode}
+          canPrev={period.canPrev}
+          canNext={period.canNext}
+          onPrev={period.goPrev}
+          onNext={period.goNext}
+        />
       )}
     </div>
   )

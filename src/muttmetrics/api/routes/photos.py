@@ -6,14 +6,12 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.photos import PhotoResponse
 from muttmetrics.media import images, storage
 from muttmetrics.models import Pet, Photo, Visit
 
 router = APIRouter(tags=["photos"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def _store_photo(

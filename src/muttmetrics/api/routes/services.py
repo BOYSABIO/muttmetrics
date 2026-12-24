@@ -4,15 +4,12 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.services import ServiceListItem
 from muttmetrics.models.service import Service
 
 router = APIRouter(tags=["services"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.get("/services", dependencies=[Depends(require_api_key)])

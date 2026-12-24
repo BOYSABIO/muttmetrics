@@ -1,17 +1,16 @@
 """Visit capture routes — create a visit row in Postgres."""
 
-from typing import Annotated
-
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.visits import (
     CreateVisitRequest,
     PatchVisitRequest,
     VisitResponse,
 )
 from muttmetrics.api.services import money
+from muttmetrics.api.services.bookings import link_visit
 from muttmetrics.api.services.visits import (
     delete_visit,
     load_visit,
@@ -23,8 +22,6 @@ from muttmetrics.models import Owner, Pet, Service, Visit
 from muttmetrics.services.visit_predictions import compute_visit_predictions
 
 router = APIRouter(tags=["visits"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.post(
@@ -87,6 +84,7 @@ def create_visit(body: CreateVisitRequest, session: DbSession) -> VisitResponse:
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    link_visit(session, visit)
     session.flush()
     reloaded = load_visit(session, visit.visit_id)
     assert reloaded is not None
@@ -137,6 +135,7 @@ def update_visit(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     visit = load_visit(session, visit_id)
     assert visit is not None
+    link_visit(session, visit)
     return _with_income(session, visit)
 
 

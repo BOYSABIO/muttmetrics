@@ -4,9 +4,8 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.duration_range import DurationRangeResponse
 from muttmetrics.api.schemas.pets import (
     PatchPetRequest,
@@ -24,8 +23,6 @@ from muttmetrics.api.services.pets import (
 from muttmetrics.services.visit_predictions import score_pet_duration_range
 
 router = APIRouter(tags=["pets"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.post("/pets", dependencies=[Depends(require_api_key)])

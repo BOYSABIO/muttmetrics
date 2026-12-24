@@ -37,6 +37,7 @@ import { PeriodHeader } from './PeriodPicker'
 import { AmountInput, DateLine, FormActions, Segmented } from './MoneyForm'
 import { MoneySavedPopup, type MoneyDone } from './MoneySaved'
 import { ListSkeleton, Toast } from './ui'
+import { useWide } from './useWide'
 import { usePeriod } from './usePeriod'
 import { VisitEditView } from './VisitEditView'
 
@@ -67,23 +68,6 @@ const TO_FOLLOW = 'to_follow'
 
 /** "All" lists this many groups at a time; "Show more" adds as many again. */
 const PAGE = 100
-
-/** A computer-sized window: side column + table, forms in a panel. A phone: one column. */
-const WIDE_QUERY = '(min-width: 900px)'
-
-function useWide(): boolean {
-  const [wide, setWide] = useState(
-    () => typeof window.matchMedia === 'function' && window.matchMedia(WIDE_QUERY).matches,
-  )
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const query = window.matchMedia(WIDE_QUERY)
-    const onChange = (): void => setWide(query.matches)
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
-  return wide
-}
 
 /** The Money tab (#268, #269): all the money in and out, never edited, only corrected. */
 export function Books({ intent = null }: { intent?: BooksIntent | null }) {

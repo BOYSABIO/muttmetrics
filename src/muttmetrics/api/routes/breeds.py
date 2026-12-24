@@ -4,15 +4,12 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.breeds import BreedListItem, CreateBreedRequest
 from muttmetrics.models.breed import Breed
 
 router = APIRouter(tags=["breeds"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def normalize_breed_name(raw: str) -> str:

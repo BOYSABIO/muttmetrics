@@ -115,6 +115,7 @@ erDiagram
 | `books_setting` | One row: `starts_on` (no entry before it), `bank_enabled` (also turns on card payments), `income_vat_rate` (VAT inside groom prices). Changed with `ops/books.py`; the VAT rate also in the app | none |
 | `cash_count` | Each count of the cash box: `counted`, what the books `expected`, and the `difference_group` booked when they didn't match. Append-only | none |
 | `fixed_cost` | Monthly fixed costs, one row per change "from this month on" (only `rent` for now, utilities included; [#229](https://github.com/BOYSABIO/muttmetrics/issues/229)). Amounts are the salon's own: set on the box with `ops/rent.py`, never in the repo | none (read by `metric_rent`) |
+| `booking`, `booking_pet` | An appointment, and the pets in it, back to back (ADR-005) | → `owner`; → `pet`, → `service`, → `visit` (once groomed) |
 | `photo` | One row per stored image file. Bytes live on disk under `PHOTO_ROOT`, **not** in the database ([ADR-002](./adr/002-photo-storage.md)). | → `pet` (required), → `visit` (optional — a profile photo has no visit) |
 
 ## Column groups (by table)
@@ -168,6 +169,19 @@ Which fields exist, why, and the data rules (fixed lists, blank = nobody checked
 | `quoted_price` | What the groomer told the customer before the groom. Equal to `final_price` unless the price changed on the day | *What you told them before (€)*, shown only when *The price changed from what I told them* is ticked |
 
 The form shows *Customer paid €X in total* under the tip as a check, and warns when one box is exactly the other plus the tip ([`money.ts`](../../frontend/src/money.ts)). Before 0.10.1 the boxes were *Final price / Tip / Quoted price*, and the total the customer paid was sometimes typed into *Final price* (tip counted twice) or into *Quoted price*. Those rows were corrected by hand on the box on 2026-11-23; a visit where quote, final and tip still don't fit together is worth checking with the groomer before reading it as a price change.
+
+### `booking` / `booking_pet`
+
+The groomer's calendar: plans, in their own tables ([ADR-005](./adr/005-bookings.md)). Nothing that counts grooms, hours or money reads them.
+
+| Column | Meaning |
+|--------|---------|
+| `booking.day`, `start_time` | Wall clock, no time zone. The pets follow each other in `position` order; a pet's own start is computed |
+| `booking.away`, `place` | Not at the salon, and where if he wrote it down (`place` only when `away`) |
+| `booking.status`, `status_changed_at` | `booked`, `cancelled`, `no_show`, and when it was called off |
+| `booking.created_at` | When it was written down: how far ahead clients book |
+| `booking_pet.service_id`, `minutes`, `suggested_minutes` | What's planned, and what the app offered at the time |
+| `booking_pet.visit_id` | The groom it became, set when that visit is saved; NULL = still open. Deleting the visit opens it again |
 
 ### `pet_change`
 

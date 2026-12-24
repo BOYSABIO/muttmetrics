@@ -14,9 +14,8 @@ from datetime import date, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.metrics import MetricsPeriodOut, MetricsWeekOut
 from muttmetrics.api.services.metrics import (
     DEFAULT_BUFFER_MINUTES,
@@ -33,8 +32,6 @@ from muttmetrics.api.services.metrics import (
 )
 
 router = APIRouter(tags=["metrics"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def resolve_week_start(start: date | None) -> date:

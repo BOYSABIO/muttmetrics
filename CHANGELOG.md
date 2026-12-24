@@ -10,6 +10,33 @@ Do **not** put client names, phone numbers, prices, or salon counts in this file
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-24
+
+The calendar: the groomer's week, filled in by hand, with every booking one tap away from its visit. **One migration** (two new, empty tables; nothing existing changes).
+
+### Added
+
+- **Calendar**, a tab of its own ([#44](https://github.com/BOYSABIO/muttmetrics/issues/44), groomer-operated part; why it's built this way: [ADR-005](docs/architecture/adr/005-bookings.md)). On a computer the week is seven columns with the hours down the side, and a click in an empty spot books that time; on a phone the days sit in one line at the top, over a list that opens at today, and a swipe turns the week
+- **Coming up on Home**, beside the numbers on a computer and under them on a phone: the next seven days in one line, and the picked day's grooms under it. A groom from the last days that was never logged gets a line at the bottom
+- **Made to look like the rest of the app, not like an office calendar:** every day is a pale rounded lane, as in Home's *Day by day*, and every groom a soft rounded block in it, as tall as it takes: green at the salon, blue somewhere else, grey done, red not logged, a dashed outline when it's off. Two dogs in one booking are two blocks that belong together. A block lifts under the mouse and gives a little under a thumb
+- **A booking** is one client at one exact time with one or more pets **back to back**: pick the client and all their pets are ticked, in an order you can swap. Service and minutes are filled in from the pet's own last grooms (else the breed, else the service), and it says when they'll be ready, what else is on that day, and when two bookings overlap
+- **Where:** *At the salon* or *Somewhere else*, with a place if you like; places used before are one tap
+- **New clients** can be added while booking, with all their pets (the same form as in New visit)
+- **Tap a booking**, on Home or in the calendar, and it opens right there: the *For next time* note, breed, size, coat and handling, health and behaviour notes, the usual cut and the last groom, with a tab per pet. The pet's profile and the owner's page are one tap further, and *Back* returns to where you were. In the week a small mark says there's a note
+- **Start visit** from the booking, with the service filled in. Saving the groom closes its booking, wherever the visit was started; a day that passed without one says *Not logged*, and *Log visit* uses the right date
+- *Cancelled* and *Didn't show up* stay in the calendar, crossed out, and can be put back on. *Delete* is for a booking typed in by mistake
+- **＋ New → Booking**
+
+### Changed
+
+- A visit that came from a booking keeps the service that was **booked**, next to what was done, and records whether the plan changed (`pivoted`, [#188](https://github.com/BOYSABIO/muttmetrics/issues/188)). Visits without a booking are as before
+- The client export includes bookings. Erasing a client deletes the bookings that never became a groom and clears the places of the others
+
+### Fixed
+
+- **Clients and New visit listed at most 50 pets.** From the 51st on, the ones at the end of the alphabet were missing without a word, and searching for them said nobody had that name
+- **"Saved" came a moment too early.** The app was told so just before the database had finished, so a list that reloaded right after could miss the new entry until the next look, and a save that failed at the very end would have been shown as saved. Now the database is done first. Needs FastAPI 0.121 or newer; the deploy installs it
+
 ## [0.13.0] — 2026-12-24
 
 A note to yourself for a pet's next groom, and new clients with more than one pet in one go. **One migration** (a new empty column on the visit, no existing row changes).

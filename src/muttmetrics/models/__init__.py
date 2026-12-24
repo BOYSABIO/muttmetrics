@@ -1,6 +1,7 @@
 """ORM models - import all tables so metadata is complete for Alembic."""
 
 from muttmetrics.models.add_on import AddOn
+from muttmetrics.models.booking import Booking, BookingPet
 from muttmetrics.models.breed import Breed
 from muttmetrics.models.fixed_cost import FixedCost
 from muttmetrics.models.ledger import (
@@ -22,6 +23,8 @@ from muttmetrics.models.visit_add_on import VisitAddOn
 
 __all__ = [
     "AddOn",
+    "Booking",
+    "BookingPet",
     "BooksSetting",
     "Breed",
     "CashCount",

@@ -50,6 +50,24 @@ export function IconNote(props: IconProps) {
   )
 }
 
+export function IconCalendar(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8" />
+    </Svg>
+  )
+}
+
+/** Somewhere else than the salon. */
+export function IconPin(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 21c4-5 6.5-8 6.5-11.5a6.5 6.5 0 0 0-13 0C5.5 13 8 16 12 21z" />
+      <circle cx="12" cy="9.5" r="2" />
+    </Svg>
+  )
+}
+
 export function IconCheck(props: IconProps) {
   return (
     <Svg {...props}>

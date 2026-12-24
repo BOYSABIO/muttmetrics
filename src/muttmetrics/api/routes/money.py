@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from muttmetrics.api.deps import get_db, require_api_key
+from muttmetrics.api.deps import DbSession, require_api_key
 from muttmetrics.api.schemas.money import (
     CashCountIn,
     CashCountOut,
@@ -34,8 +34,6 @@ from muttmetrics.media import images, receipts, storage
 from muttmetrics.models import Document, DocumentFile, LedgerCategory
 
 router = APIRouter(prefix="/money", tags=["money"], dependencies=[Depends(require_api_key)])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def _today() -> date:
